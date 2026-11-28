@@ -13,12 +13,14 @@ unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/desk-watch.service"
 
 clock="$data/plasma/plasmoids/local.desk.timepieces"
 weather="$data/plasma/plasmoids/local.desk.yandexweather"
+session="$data/plasma/plasmoids/local.desk.session"
 pins="$data/desk-panel-sync/pins.py"
 pins_unit="$(dirname "$unit")/desk-panel-sync.service"
 
 if [ "${1:-}" = "--uninstall" ]; then
     systemctl --user disable --now desk-watch.service desk-panel-sync.service 2>/dev/null || true
-    rm -rf "$bin/desk" "$plasmoid" "$icon" "$menu" "$unit" "$clock" "$weather" "$pins" "$pins_unit" "$bin/desk-yandex-weather"
+    /usr/bin/python3 "$here/load-indicators/install.py" --uninstall
+    rm -rf "$session" "$bin/desk" "$plasmoid" "$icon" "$menu" "$unit" "$clock" "$weather" "$pins" "$pins_unit" "$bin/desk-yandex-weather"
     echo "desk removed. Themes stay in $data/desk-themes"
     exit 0
 fi
@@ -38,7 +40,9 @@ else
 fi
 install -Dm644 "$here/panel-sync/pins.py" "$pins"
 install -Dm755 "$here/weather-fetch" "$bin/desk-yandex-weather"
-mkdir -p "$clock" "$weather"
+/usr/bin/python3 "$here/load-indicators/install.py"
+mkdir -p "$clock" "$weather" "$session"
+cp -R "$here/session/." "$session/"
 cp -R "$here/timepieces/." "$clock/"
 cp -R "$here/weather/." "$weather/"
 install -Dm755 "$here/desk" "$bin/desk"

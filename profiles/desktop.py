@@ -1,32 +1,35 @@
 """Generate a styled copy of an existing Plasma desktop layout."""
 import argparse
+import json
 import re
 from pathlib import Path
 
 WEATHER = 'local.desk.yandexweather'
 CLOCK = 'local.desk.timepieces'
+POWER = 'local.desk.session'
+GPU = 'local.desk.gpumonitor'
 DESIGNS = {'ASCII Crystal':'ascii','Furina':'furina','Mount Fuji':'fuji','Night of Russia':'night',
            'Ruby Eyes':'ruby','Sakura Oasis':'sakura','Winter Forest':'winter','Yuno':'yuno'}
 # left/right instrument bank, top plate, dial, weather, audio, session controls
 POSITIONS = {
-    'ascii':  ('left',(405,50),(1530,75),(1520,430),(1020,785),(1520,900)),
-    'furina': ('right',(750,48),(60,74),(52,455),(390,580),(56,900)),
-    'fuji':   ('left',(751,65),(1330,82),(1510,650),(465,565),(1220,935)),
-    'night':  ('right',(130,62),(280,414),(62,715),(785,745),(1150,925)),
+    'ascii':  ('left',(405,50),(1568,64),(1512,336),(1464,784),(1552,608)),
+    'furina': ('right',(72,48),(144,168),(88,400),(40,612),(1600,816)),
+    'fuji':   ('left',(1496,48),(1560,160),(1512,400),(1464,616),(64,816)),
+    'night':  ('right',(68,72),(136,216),(80,504),(32,816),(1600,816)),
     'ruby':   ('left',(960,50),(1535,580),(1510,259),(428,578),(1510,925)),
-    'sakura': ('right',(330,50),(75,230),(55,646),(695,784),(1190,936)),
-    'winter': ('left',(485,58),(1535,80),(1520,620),(958,520),(583,916)),
-    'yuno':   ('left',(530,66),(475,496),(1520,700),(1015,772),(1520,944)),
+    'sakura': ('right',(72,80),(144,222),(88,510),(40,816),(1600,816)),
+    'winter': ('left',(1500,48),(1568,168),(1512,408),(1464,612),(64,816)),
+    'yuno':   ('left',(1512,64),(1580,218),(1512,814),(1015,856),(64,816)),
 }
 # CPU and memory faces, main/accent/dim colors, audio shape, text gauge alphabet
 STYLES = {
-    'ascii': ('colorgrid','textonly','#7ef9be','#a5fcff','#659b93','matrix','#','.','·'),
-    'furina':('piechart','linechart','#b2edff','#ffdb91','#7cafc8','pearls','◆','·','─'),
+    'ascii': ('colorgrid','textonly','#b5b3cb','#cbc7e1','#9294ab','matrix','#','.','·'),
+    'furina':('piechart','linechart','#97dbe9','#d3f4fa','#87b4ca','pearls','◆','·','─'),
     'fuji':  ('linechart','horizontalbars','#c4aeff','#ffaaca','#a28cbc','orbit','●','·','·'),
     'night': ('barchart','linechart','#ffbe68','#9fc7ee','#8d9fb9','windows','▰','·','┄'),
     'ruby':  ('horizontalbars','piechart','#ff728b','#ffced0','#c68f9f','facet','◆','◇','╱'),
     'sakura':('colorgrid','barchart','#ffb8c5','#d0ec9a','#c9a9a5','pixels','■','▫','▪'),
-    'winter':('linechart','textonly','#d7eddb','#e2c297','#9eb8ac','needle','┃','┊','─'),
+    'winter':('linechart','textonly','#92aaa6','#c1d1c9','#8d9e99','needle','┃','┊','─'),
     'yuno':  ('textonly','linechart','#c0dfdf','#efbfc9','#9daebf','water','━','─','·'),
 }
 # Layout, bars, radius, sweep, rotation, stroke, spacing, minimum, amplitude, blocks
@@ -57,9 +60,10 @@ def transform(text, name):
     folders = [k for k,v in sections.items() if 'plugin=org.kde.plasma.folder\n' in v and 'lastScreen=0\n' in v]
     roles = {}
     styled = name in DESIGNS
+    analyzed = (styled and design != 'ruby') or name == 'BlackGlass'
     main = None
     for k,v in list(sections.items()):
-        if 'plugin=org.s1dd1.plaintop\n' in v:
+        if 'plugin=org.s1dd1.plaintop\n' in v or 'plugin='+GPU+'\n' in v:
             main=k.split('[Applets]')[0];break
     if styled and not main: raise ValueError('Cannot identify main desktop of '+name)
     for k,v in list(sections.items()):
@@ -72,16 +76,26 @@ def transform(text, name):
             update(k,plugin=WEATHER)
             general(k,design=design,onPanel=str(panel).lower())
             if direct:roles['weather']=k
-        if not (styled and direct):continue
+        if not ((analyzed or styled) and direct):continue
         role={'org.kde.plasma.analogclock':'dial','org.kde.plasma.digitalclock':'time',
               'local.anime.dayclock':'date','org.s1dd1.plaintop':'gpu','org.s1dd1.plainspectrum':'audio',
-              'org.kde.plasma.lock_logout':'actions'}.get(plugin)
+              GPU:'gpu', POWER:'actions', 'org.kde.plasma.lock_logout':'actions'}.get(plugin)
         if plugin==CLOCK:role=re.search(r'^display=(.*)$',sections[k+'[Configuration][General]'],re.M)[1]
         if plugin=='org.kde.plasma.systemmonitor':
             sensors=sections.get(k+'[Configuration][Sensors]','')
             role='cpu' if 'cpu/all/usage' in sensors else 'ram' if 'memory/physical' in sensors else None
         if role:roles[role]=k
-        if role in {'dial','time','date'}:
+        if analyzed and role == 'gpu':
+            update(k,plugin=GPU)
+            general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c'}.get(design,''))
+        if analyzed and role == 'actions' and styled:
+            update(k,plugin=POWER)
+            general(k,design=design)
+        if analyzed and role in {'cpu','ram'} and not styled:
+            appearance=k+'[Configuration][Appearance]'
+            face=re.search(r'^chartFace=org\.kde\.ksysguard\.(piechart|horizontalbars)$',sections.get(appearance,''),re.M)
+            if face:update(appearance,chartFace='local.desk.load.'+face[1])
+        if styled and role in {'dial','time','date'}:
             update(k,plugin=CLOCK)
             general(k,design=design,display=role,dateLocale='ru_RU')
     # These two desktops previously only had a disabled stock weather entry inside their trays.
@@ -93,23 +107,31 @@ def transform(text, name):
             for key in ['ItemGeometriesHorizontal','ItemGeometries-1920x1080']:
                 old=re.search('^'+key+'=(.*)$',sections[c],re.M)
                 update(c,**{key:(old[1] if old else '')+f'Applet-{num}:1536,80,336,192,0;'})
+    if name=='BlackGlass' and 'weather' in roles:
+        applet=roles['weather'].split('[')[-1][:-1]
+        sections[main]=re.sub(r'^(ItemGeometries[^=]*=.*?Applet-'+applet+r':-?\d+,-?\d+,\d+,)\d+(,)',r'\g<1>208\2',sections[main],flags=re.M)
     if not styled:return serialize()
     if set(roles)!={'cpu','ram','gpu','time','date','dial','audio','actions','weather'}:
         raise ValueError((name,roles))
     bank, date,dial,weather,audio,actions=POSITIONS[design]
     cpu,ram,ink,accent,dim,shape,full,empty,separator=STYLES[design]
     x=28 if bank=='left' else 1572
-    layout={'time':(x,52,316,100),'cpu':(x,172,316,153),'ram':(x,341,316,122),'gpu':(x,486,316,480),
+    layout={'time':(x,52,316,100),'cpu':(x,172,316,153),'ram':(x,341,316,122),'gpu':(x,486,316,256 if analyzed else 480),
             'date':(*date,360,104),'dial':(*dial,224,224),'weather':(*weather,336,192),
             'actions':(*actions,252,72),'audio':(*audio,432,160 if AUDIO[shape][0] else 400)}
     for role,chart in [('cpu',cpu),('ram',ram)]:
         prefix=roles[role]+'[Configuration]'
-        update(prefix+'[Appearance]',chartFace='org.kde.ksysguard.'+chart,showTitle='true')
+        update(prefix+'[Appearance]',chartFace=('local.desk.load.' if analyzed else 'org.kde.ksysguard.')+chart,showTitle='true')
         sensor='cpu/all/usage' if role=='cpu' else 'memory/physical/used'
         color=ink if role=='cpu' else accent
         update(prefix+'[SensorColors]',**{sensor:','.join(str(int(color[i:i+2],16)) for i in (1,3,5))})
+        if analyzed and chart == 'textonly':
+            low = re.search(r'^lowPrioritySensorIds=(.*)$', sections.get(prefix+'[Sensors]', ''), re.M)
+            if low:
+                muted = ','.join(str(int(dim[i:i+2],16)) for i in (1,3,5))
+                update(prefix+'[SensorColors]', **{sid: muted for sid in json.loads(low[1])})
     general(roles['gpu'],colorAccent=ink,colorValue=accent,colorDim=dim,colorFg='#f1eeee',
-            widgetWidth=316,widgetHeight=480,padLeft=8,padTop=8,barFill=full,barEmpty=empty,
+            widgetWidth=316,widgetHeight=layout['gpu'][3],padLeft=12 if design in {'fuji','winter'} else 8,padTop=8,barFill=full,barEmpty=empty,
             separatorChar=separator,separatorWidth=24,barWidth=10)
     keys='layout bars radius span startAngle thickness spacing minLength maxLength element'.split()
     general(roles['audio'],**dict(zip(keys,AUDIO[shape])),color=ink,colorHigh=accent,

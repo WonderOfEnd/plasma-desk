@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Id": "local.desk.session",
+        "Name": "Desk Session Controls",
+        "Name[ru]": "Управление сеансом Desk",
+        "Description": "Themed shutdown, lock and restart controls",
+        "Category": "System Information",
+        "Icon": "system-shutdown",
+        "Version": "1.0",
+        "License": "GPL-3.0",
+        "Authors": [
+            {
+                "Name": "WonderOfEnd"
+            }
+        ]
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

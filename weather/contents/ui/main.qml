@@ -21,8 +21,8 @@ PlasmoidItem {
     readonly property var colors: ({
         mac:["#f2f5ff","#333b51"], xp:["#ffffff","#285893"], win11:["#e7f2ff","#233448"],
         glass:["#e4e8ef","#192027"], night:["#ffc568","#14253a"], fuji:["#e5c1ff","#33274c"],
-        sakura:["#ffd1c6","#443842"], winter:["#233d36","#e0e5d5"], furina:["#f9d99a","#16354e"],
-        yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#88ffc3","#0b211d"]
+        sakura:["#ffd1c6","#443842"], winter:["#c0d2ca","#1b292b"], furina:["#b7eef6","#173a54"],
+        yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#c6c4d8","#222330"]
     })[design] || ["#f0f1f4","#253042"]
     readonly property string iconName: {
         const s = String(report.condition || "").toLowerCase()
@@ -92,6 +92,7 @@ PlasmoidItem {
                 visible: card.height >= 174 && root.hasData
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 23 : 0
+                Layout.fillHeight: root.design === "glass" && visible
                 days: root.report.days || []
                 design: root.design
                 ink: card.ink
@@ -113,7 +114,7 @@ PlasmoidItem {
                     }
                 }
             }
-            Item { Layout.fillHeight: true }
+            Item { visible: root.design !== "glass" || !root.hasData; Layout.fillHeight: true }
             RowLayout {
                 Layout.fillWidth: true
                 PC.Label { text: "День / ночь"; color: card.ink; opacity: .72; font.pixelSize: 11; Layout.fillWidth: true }

@@ -3,14 +3,14 @@
 const tau = Math.PI * 2
 const digits = ["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001001001001","111101111101111","111101111001111"]
 const palettes = {
-    furina: ["#102e4a","#9be9ff","#ffe3a4","#f1f7f8"],
+    furina: ["#123651","#8edce9","#c8f3fc","#f1fdff"],
     sakura: ["#493747","#a3cf79","#ffacbc","#fff0d4"],
     fuji: ["#251b42","#b09bff","#ffaaca","#f4e6ff"],
     night: ["#0d1c34","#719bc7","#ffc568","#ffe9b2"],
-    winter: ["#eff2dd","#516e67","#a33830","#263f38"],
+    winter: ["#1c292c","#92a8a5","#b2cdcf","#d6e3dd"],
     yuno: ["#374959","#b5d6d8","#eebac3","#eff5ed"],
     ruby: ["#28101e","#d93c56","#ffa496","#fff0df"],
-    ascii: ["#071721","#53e7aa","#a5f8ff","#dcfff0"]
+    ascii: ["#191a26","#aaa8c0","#cdc9df","#dedde8"]
 }
 function rect(c,x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
 function path(c,points,color,weight,fill) {
@@ -100,7 +100,7 @@ function dial(c,id,d,p) {
         for(let row=0;row<2;row++) {
             for(let j=0;j<6;j++){
                 const on=bits[row] & (1<<(5-j))
-                label(c,on?"#":"·",43+j*30,82+row*44,30,on?p[2]:"#58837c","monospace")
+                label(c,on?"#":"·",43+j*30,82+row*44,30,on?p[2]:"#646579","monospace")
             }
         }
         path(c,[[30,151],[210,151]],p[1])
@@ -118,9 +118,9 @@ function dial(c,id,d,p) {
         path(c,rim.concat([rim[0]]),p[2],1.5);hands(c,d,p);return
     }
     if(id==="winter"){
-        circle(c,120,120,103,"#c8c2a9",true);circle(c,120,120,98,p[0],true)
+        circle(c,120,120,103,"#485956",true);circle(c,120,120,98,p[0],true)
         ticks(c,93,60,p[1])
-        for(let i=0;i<3;i++) pines(c,101+i*19,152-(i%2)*6,13,"#879d86")
+        for(let i=0;i<3;i++) pines(c,101+i*19,152-(i%2)*6,13,"#70847a")
         ;["N","E","S","W"].forEach((s,i)=>{const q=polar(120,120,72,i/4);label(c,s,q[0],q[1],14,i?p[3]:p[2],"serif")})
         hands(c,d,p);return
     }
@@ -142,10 +142,14 @@ function dial(c,id,d,p) {
         circle(c,a[0],a[1],8,p[2],true);circle(c,b[0],b[1],4,p[3],true)
         star(c,120,120,11,p[3]);return
     }
-    // Fontaine: scalloped enamel bezel, two fine gold rings and pearl hour markers.
+    // Fontaine: a translucent blue meniscus beneath pearl hour markers.
     const edge=[]
     for(let i=0;i<=240;i++)edge.push(polar(120,120,94+6*Math.cos(i/240*tau*12),i/240))
-    path(c,edge,p[0],0,true);path(c,edge,p[2],1.6)
+    const enamel=c.createLinearGradient(70,29,162,206)
+    enamel.addColorStop(0,"#407a96");enamel.addColorStop(.45,"#193c5a");enamel.addColorStop(1,"#215471")
+    path(c,edge,enamel,0,true);path(c,edge,p[2],1.25)
+    c.save(); c.beginPath(); c.arc(120,120,75,0,tau); c.clip()
+    c.globalAlpha=.42; waves(c,42,150,156,p,minute*tau); c.restore()
     circle(c,120,120,84,p[1],false,2);circle(c,120,120,78,p[2],false,.7)
     for(let i=0;i<12;i++){const q=polar(120,120,69,i/12);circle(c,q[0],q[1],i%3?2:4,p[3],true)}
     label(c,"XII",120,68,14,p[2],"serif");hands(c,d,p)
@@ -181,7 +185,8 @@ function plate(c,id,date,p,isDate,locale) {
     } else if(id==="furina"){
         path(c,[[8,53],[43,21],[317,21],[352,53],[317,84],[43,84]],p[0],0,true)
         path(c,[[14,53],[44,25],[316,25],[346,53],[316,80],[44,80],[14,53]],p[2],1)
-        star(c,40,53,6,p[1]);star(c,320,53,6,p[1]);font="serif"
+        c.save();c.globalAlpha=.58;waves(c,50,58,45,p,date.getMinutes()/12);waves(c,265,58,45,p,date.getMinutes()/12);c.restore()
+        star(c,40,49,4,p[1]);star(c,320,49,4,p[1]);font="serif"
     } else if(id==="yuno"){
         const g=c.createLinearGradient(16,8,340,91)
         g.addColorStop(0,"rgba(45,62,75,.83)");g.addColorStop(.8,"rgba(68,89,104,.46)");g.addColorStop(1,"rgba(90,111,125,0)")

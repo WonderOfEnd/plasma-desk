@@ -191,3 +191,7 @@ Two optional Plasma widgets are included. **Desk Timepieces** offers eight illus
 The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a separate copy of an existing layout. The eight illustrated profiles expect the original desktop widget set (including PlainTop and PlainSpectrum). Installing desk alone leaves your layout under your control.
 
 ![Eight illustrated clock designs](docs/timepieces.png)
+
+Session controls follow the desktop design and use KDE’s confirmation dialog for shutdown and restart. Charts marked Desk highlight sustained load after eight seconds: memory at 85/95% and CPU/GPU at 90/98%. The indicator clears after five seconds below the release threshold, four percentage points below the trigger. The GPU variant uses the installed PlainTop package and retains its settings and sensor details.
+
+![Session controls](docs/session-controls.png)
