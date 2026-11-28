@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Id": "local.desk.yandexweather",
+        "Name": "Yandex Weather",
+        "Name[ru]": "Яндекс Погода",
+        "Description": "Current conditions and a seven-day outlook from Yandex",
+        "Category": "Environment and Weather",
+        "Icon": "weather-few-clouds",
+        "Version": "1.0",
+        "License": "GPL-3.0",
+        "Authors": [{"Name": "WonderOfEnd"}]
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-NotificationArea": true,
+    "X-Plasma-NotificationAreaCategory": "ApplicationStatus",
+    "X-Plasma-NotificationAreaDefault": false,
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

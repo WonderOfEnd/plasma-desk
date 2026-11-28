@@ -11,9 +11,14 @@ icon="$data/icons/hicolor/scalable/apps/desk-themes-symbolic.svg"
 menu="$data/applications/desk-themes.desktop"
 unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/desk-watch.service"
 
+clock="$data/plasma/plasmoids/local.desk.timepieces"
+weather="$data/plasma/plasmoids/local.desk.yandexweather"
+pins="$data/desk-panel-sync/pins.py"
+pins_unit="$(dirname "$unit")/desk-panel-sync.service"
+
 if [ "${1:-}" = "--uninstall" ]; then
-    systemctl --user disable --now desk-watch.service 2>/dev/null || true
-    rm -rf "$bin/desk" "$plasmoid" "$icon" "$menu" "$unit"
+    systemctl --user disable --now desk-watch.service desk-panel-sync.service 2>/dev/null || true
+    rm -rf "$bin/desk" "$plasmoid" "$icon" "$menu" "$unit" "$clock" "$weather" "$pins" "$pins_unit" "$bin/desk-yandex-weather"
     echo "desk removed. Themes stay in $data/desk-themes"
     exit 0
 fi
@@ -25,6 +30,17 @@ command -v kdialog >/dev/null || echo "note: install kdialog for the 'desk' pick
 command -v ffmpeg >/dev/null || echo "note: install ffmpeg for theme previews in the panel switcher"
 command -v kscreen-doctor >/dev/null || echo "note: install kscreen-doctor (kscreen) for desk swap / desk screens"
 
+units="desk-watch.service"
+if /usr/bin/python3 -I -c 'from PySide6 import QtCore, QtDBus' 2>/dev/null; then
+    units="$units desk-panel-sync.service"
+else
+    echo "note: install PySide6 QtCore and QtDBus and rerun this installer for automatic panel pin sharing"
+fi
+install -Dm644 "$here/panel-sync/pins.py" "$pins"
+install -Dm755 "$here/weather-fetch" "$bin/desk-yandex-weather"
+mkdir -p "$clock" "$weather"
+cp -R "$here/timepieces/." "$clock/"
+cp -R "$here/weather/." "$weather/"
 install -Dm755 "$here/desk" "$bin/desk"
 rm -rf "$plasmoid"
 mkdir -p "$(dirname "$plasmoid")"
@@ -35,9 +51,11 @@ sed "s|@BINDIR@|$bin|" "$here/desk-themes.desktop" > "$menu"
 # The watcher keeps a theme's main desktop on its monitor when monitors are turned on or off.
 mkdir -p "$(dirname "$unit")"
 sed "s|@BINDIR@|$bin|" "$here/desk-watch.service" > "$unit"
+# Use the same XDG data directory as the desk command.
+sed "s|@PINS@|$pins|g" "$here/panel-sync/desk-panel-sync.service" > "$pins_unit"
 systemctl --user daemon-reload
-systemctl --user enable desk-watch.service >/dev/null 2>&1 || true
-systemctl --user restart desk-watch.service || echo "note: could not start desk-watch.service"
+systemctl --user enable $units >/dev/null 2>&1 || true
+systemctl --user restart $units || echo "note: could not start all desktop watchers"
 
 echo "desk installed: $bin/desk"
 echo "Add the \"Desktop Themes\" widget to a panel; if it was already there, restart Plasma:"

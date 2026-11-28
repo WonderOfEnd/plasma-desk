@@ -1,0 +1,15 @@
+[Unit]
+Description=Share bottom-panel pinned applications across desktop themes
+After=plasma-plasmashell.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 "@PINS@" watch
+ExecStop=/usr/bin/python3 "@PINS@" capture
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=8
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,104 @@
+#!/usr/bin/python3 -I
+"""Read Yandex Weather's public Russian city page. All applet instances share a cache."""
+import fcntl
+import json
+import os
+import re
+import tempfile
+import time
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+
+class ForecastPage(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tag = None
+        self.parts = []
+        self.paragraphs = []
+        self.observed = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "p" or tag == "script" and dict(attrs).get("type") == "application/ld+json":
+            self.tag = tag
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.tag:
+            self.parts.append(data.strip())
+
+    def handle_endtag(self, tag):
+        if self.tag != tag:
+            return
+        self.tag = None
+        if tag == "p":
+            self.paragraphs.append(" ".join(" ".join(self.parts).replace("−", "-").split()))
+        else:
+            try:
+                for entry in json.loads("".join(self.parts)).get("@graph", []):
+                    if entry.get("@type") == "WebPage" and entry.get("dateModified"):
+                        self.observed = datetime.fromisoformat(entry["dateModified"]).timestamp()
+            except (ValueError, AttributeError):
+                pass
+
+    def forecast(self):
+        current = None
+        days = {}
+        for line in self.paragraphs:
+            match = re.search(r"^(.+?), погода сейчас:\s*([^.]+)\..*?температура воздуха\s*([+-]?\d+)°", line, re.I)
+            if match:
+                feels = re.search(r"ощущается как\s*([+-]?\d+)°", line, re.I)
+                current = dict(city=match[1], condition=match[2], temp=int(match[3]),
+                               feels=int(feels[1]) if feels else None)
+            forecast = re.match(r"^([^,:]+), (\d+ [а-яё]+):\s*утром", line, re.I)
+            if forecast:
+                daytime = re.search(r"дн[её]м\s+([+-]?\d+)°", line)
+                night = re.search(r"ночью\s+([+-]?\d+)°", line)
+                if daytime and night:
+                    days[forecast[2]] = dict(date=forecast[2], day=int(daytime[1]), night=int(night[1]))
+        if not current:
+            raise ValueError("Yandex did not return current conditions")
+        return dict(**current, days=list(days.values())[:7], observed=self.observed or time.time())
+
+
+def get_weather():
+    home = Path.home()
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "desk-weather-city"
+    city = config.read_text().strip() if config.is_file() else "yekaterinburg"
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,99}", city):
+        raise ValueError("Invalid Yandex city slug")
+    url = "https://yandex.ru/pogoda/ru/" + city
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache") / "plasma-desk/weather"
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / (city + ".json")
+    with (cache / (city + ".lock")).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            record = json.loads(path.read_text())
+        except (OSError, ValueError):
+            record = {}
+        now = time.time()
+        if not 0 <= now - record.get("checked", 0) < (300 if record.get("error") else 1800):
+            try:
+                with urlopen(Request(url, headers={"Accept-Language": "ru"}), timeout=12) as response:
+                    page = ForecastPage()
+                    page.feed(response.read(5_000_000).decode("utf-8"))
+                    page.close()
+                    record = page.forecast()
+            except (OSError, URLError, ValueError):
+                record["error"] = True
+            record.update(checked=now, url=url)
+            with tempfile.NamedTemporaryFile(mode="w", dir=cache, delete=False) as stream:
+                json.dump(record, stream, ensure_ascii=False)
+            os.replace(stream.name, path)
+        return record
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(get_weather(), ensure_ascii=False))
+    except (OSError, ValueError):
+        print(json.dumps({"error": True, "url": "https://yandex.ru/pogoda/ru"}))

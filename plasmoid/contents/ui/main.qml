@@ -15,6 +15,9 @@ PlasmoidItem {
 
     readonly property var cfg: Plasmoid.configuration
     property var themes: []
+    property string selectedGroup: ""
+    readonly property var categories: [...new Set(themes.map(t => t.group || "Main"))].sort()
+    readonly property string activeGroup: categories.includes(selectedGroup) ? selectedGroup : ((themes.find(t => t.current) || {}).group || "Main")
     property string current: ""
     property bool currentDirty: false
     property bool loading: false
@@ -25,6 +28,7 @@ PlasmoidItem {
 
     // Strings follow desk's language (desk json reports it), English by default.
     readonly property var ru: ({
+        "Edit theme categories": "Настроить категории",
         "Desktop Themes": "Темы рабочего стола",
         "Now: %1": "Сейчас: %1",
         "Themes": "Темы",
@@ -66,7 +70,7 @@ PlasmoidItem {
                     root.currentDirty = j.themes.some(t => t.current && t.dirty)
                     if (j.screens) { root.screensOn = j.screens.on; root.screensOff = j.screens.off }
                 } catch (e) { root.themes = [] }
-            } else if (source.indexOf(" save ") >= 0) {
+            } else if (source.endsWith(" groups") || source.indexOf(" save ") >= 0) {
                 root.refresh()
             }
         }
@@ -125,6 +129,19 @@ PlasmoidItem {
                 level: 3
                 Layout.fillWidth: true
             }
+            QQC2.ComboBox {
+                model: root.categories
+                currentIndex: root.categories.indexOf(root.activeGroup)
+                onActivated: root.selectedGroup = currentText
+            }
+            PC3.ToolButton {
+                icon.name: "folder-edit"
+                text: root.tr("Edit theme categories")
+                display: QQC2.AbstractButton.IconOnly
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                onClicked: sh.exec(root.cfg.desk + " groups")
+            }
             PC3.BusyIndicator {
                 visible: root.loading
                 implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth
@@ -162,7 +179,7 @@ PlasmoidItem {
             rowSpacing: Kirigami.Units.largeSpacing
 
             Repeater {
-                model: root.themes
+                model: root.themes.filter(t => (t.group || "Main") === root.activeGroup)
                 delegate: MouseArea {
                     id: card
                     required property var modelData

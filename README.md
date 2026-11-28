@@ -181,3 +181,13 @@ Applying a theme:
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+## Widgets and theme categories
+
+The theme picker lets you create categories and move saved themes between them. Run `desk groups` to edit them. Bottom-panel pinned apps are shared across snapshots and saved automatically by the panel watcher (requires system Python with PySide6 QtCore and QtDBus).
+
+Two optional Plasma widgets are included. **Desk Timepieces** offers eight illustrated faces with a dial, digital time or date and weekday; choose them in the widget settings. **Yandex Weather** shows current conditions and day/night forecasts from the public Russian city page. It shares a 30-minute cache across monitors, marks stale data, and links to the original forecast. The default city is Yekaterinburg. To choose another, put the city slug from its Yandex Weather URL into `$XDG_CONFIG_HOME/desk-weather-city` (normally `~/.config/desk-weather-city`). The public page format can change.
+
+The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a separate copy of an existing layout. The eight illustrated profiles expect the original desktop widget set (including PlainTop and PlainSpectrum). Installing desk alone leaves your layout under your control.
+
+![Eight illustrated clock designs](docs/timepieces.png)

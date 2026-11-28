@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "local.desk.timepieces",
+        "Name": "Desk Timepieces",
+        "Name[ru]": "Часы тем рабочего стола",
+        "Description": "Illustrated desktop clocks and date plates",
+        "Category": "Date and Time",
+        "Icon": "preferences-system-time",
+        "Version": "1.0",
+        "License": "GPL-3.0",
+        "Authors": [{"Name": "WonderOfEnd"}]
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

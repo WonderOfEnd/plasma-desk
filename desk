@@ -7,6 +7,7 @@ application settings are not part of a theme and never change on a switch. The o
 a theme remembers which monitor holds its main desktop (desk swap).
 
     desk                  picker window (kdialog)
+    desk groups           move a theme to an existing or new category
     desk list             list themes
     desk save NAME        save the current desktop as a theme (or overwrite it)
     desk apply NAME       switch to a theme
@@ -85,7 +86,7 @@ ABSENT_DATA = ".absent-data"
 ABSENT = ".absent"
 
 # Theme decoration files in the theme directory (for the switcher); snapshots keep them.
-KEEP_FILES = ["icon.svg", "preview.jpg"]
+KEEP_FILES = ["icon.svg", "preview.jpg", "furina-spaces.json", "desk-group.txt"]
 
 # Connector name (DP-3, HDMI-A-1…) of the monitor with the theme's main desktop.
 MAIN_OUTPUT = "main-output"
@@ -93,6 +94,7 @@ MAIN_OUTPUT = "main-output"
 PLACED = ROOT / ".placed"
 LOCK = ROOT / ".lock"
 PLASMA_RC = "plasma-org.kde.plasma.desktop-appletsrc"
+TRAY_DEFAULTS = ROOT / ".tray-defaults.json"
 # Monitor layout saved by "desk screens one", restored by "desk screens all".
 SCREENS = ROOT / ".screens.json"
 
@@ -151,6 +153,9 @@ def language():
 
 
 RU = {
+    "Move theme": "Переместить тему",
+    "Category for “{}”. Enter a new name to create one.": "Категория для «{}». Можно ввести новое название.",
+    "Theme categories…": "Категории тем…",
     "Desktop Themes": "Темы рабочего стола",
     "Invalid theme name: “{}”": "Недопустимое имя темы: «{}»",
     "widget {}": "виджет {}",
@@ -304,6 +309,55 @@ def merge(current, saved, rules):
 LANG = language()
 
 
+_panel_module = None
+
+
+def panel_pins():
+    """Load the shared helper explicitly (desk runs Python in isolated mode)."""
+    global _panel_module
+    if _panel_module is None:
+        import importlib.util
+        path = SHARE / "desk-panel-sync" / "pins.py"
+        spec = importlib.util.spec_from_file_location("desk_panel_pins", path)
+        _panel_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_panel_module)
+    return _panel_module
+
+
+def tray_defaults(text):
+    """Apply the shared tray preferences to every panel, preserving theme layout and style."""
+    if not TRAY_DEFAULTS.is_file():
+        return text
+    defaults = json.loads(TRAY_DEFAULTS.read_text())
+    groups = parse_ini(text)
+    trays = [name for name, lines in groups
+             if "plugin=org.kde.plasma.systemtray" in lines
+             or "plugin=org.kde.plasma.private.systemtray" in lines]
+    if not trays:
+        return text
+    targets = {name + "][General" for name in trays}
+    out = []
+    for name, lines in groups:
+        if name in targets:
+            lines = [line for line in lines if line.strip() and key_of(line) not in defaults]
+            lines += [key + "=" + value for key, value in defaults.items()]
+            targets.remove(name)
+        out.append((name, lines))
+    for name in sorted(targets):
+        out.append((name, [key + "=" + value for key, value in defaults.items()]))
+    return dump_ini(out)
+
+
+def set_tray_defaults():
+    """Update shared panel preferences while Plasma is stopped."""
+    rc = CONFIG / PLASMA_RC
+    if rc.is_file():
+        text = rc.read_text()
+        updated = panel_pins().defaults(tray_defaults(text), ROOT)
+        if updated != text:
+            rc.write_text(updated)
+
+
 # ── Themes ─────────────────────────────────────────────────────────────────────
 
 def theme_dir(name):
@@ -342,7 +396,7 @@ def snapshot(dest, with_assets=True):
     # Themes are stored with their main desktop on screen 0, wherever it is on the live desktop.
     rc = tmp / "config" / PLASMA_RC
     if rc.is_file():
-        rc.write_text(move_screens(rc.read_text(), placed(), list(range(len(placed())))))
+        rc.write_text(panel_pins().defaults(tray_defaults(move_screens(rc.read_text(), placed(), list(range(len(placed()))))), ROOT))
     (tmp / "config" / ABSENT).write_text("".join(r + "\n" for r in absent))
     for rel in WHOLE_DIRS:
         if (CONFIG / rel).is_dir():
@@ -446,6 +500,7 @@ def write_back(src_dir):
         if src.is_file():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
+    set_tray_defaults()
     if (cfg / ABSENT).is_file():
         for rel in (cfg / ABSENT).read_text().split():
             if rel in WHOLE and (CONFIG / rel).is_file():
@@ -533,7 +588,9 @@ def shell_under_systemd():
     return run("systemctl", "--user", "--quiet", "is-active", "plasma-plasmashell.service").returncode == 0
 
 
-def stop_shell():
+def stop_shell(preserve_pins=True):
+    if preserve_pins:
+        panel_pins().capture(ROOT)
     if shell_under_systemd():
         run("systemctl", "--user", "stop", "plasma-plasmashell.service")
     else:
@@ -830,13 +887,32 @@ def make_preview(name, force=False):
     return out if out.is_file() else None
 
 
+def theme_group(n):
+    path = theme_dir(n) / "desk-group.txt"
+    return (path.read_text().strip() if path.is_file() else "") or "Main"
+
+def edit_group():
+    names = sorted(themes(), key=lambda n: (theme_group(n), n))
+    items = [value for n in names for value in (n, theme_group(n) + "  ·  " + n)]
+    code, name = kd("--menu", tr("Move theme"), *items)
+    if code or name not in names:
+        return
+    code, group = kd("--inputbox", tr("Category for “{}”. Enter a new name to create one.", name), theme_group(name))
+    if code or not group.strip():
+        return
+    with locked():
+        path = theme_dir(name) / "desk-group.txt"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(group.strip() + "\n")
+        tmp.replace(path)
+
 def cmd_json():
     cur = current()
     out = []
     for n in themes():
         d = ROOT / n
         prev = make_preview(n)
-        out.append({"name": n, "current": n == cur,
+        out.append({"group": theme_group(n), "name": n, "current": n == cur,
                     "dirty": n == cur and is_dirty(n),
                     "icon": str(d / "icon.svg") if (d / "icon.svg").is_file() else "",
                     "preview": str(prev) if prev else ""})
@@ -871,8 +947,10 @@ def cmd_list():
 def cmd_save(name):
     d = theme_dir(name)
     ROOT.mkdir(parents=True, exist_ok=True)
-    snapshot(d)
-    CURRENT.write_text(name)
+    with locked():
+        panel_pins().capture(ROOT)
+        snapshot(d)
+        CURRENT.write_text(name)
     gc_assets()
     print(tr("Theme “{}” saved: {}", name, d))
 
@@ -913,11 +991,18 @@ def cmd_mv(old, new):
 
 
 def cmd_clean():
-    b = backup()
-    laf = read_key("kdeglobals", "KDE", "LookAndFeelPackage") or "org.kde.breezedark.desktop"
-    r = run("plasma-apply-lookandfeel", "--apply", laf, "--resetLayout")
-    if r.returncode != 0:
-        die(r.stderr.strip() or tr("plasma-apply-lookandfeel failed"))
+    with locked():
+        panel_pins().capture(ROOT)
+        b = backup()
+        laf = read_key("kdeglobals", "KDE", "LookAndFeelPackage") or "org.kde.breezedark.desktop"
+        r = run("plasma-apply-lookandfeel", "--apply", laf, "--resetLayout")
+        if r.returncode != 0:
+            die(r.stderr.strip() or tr("plasma-apply-lookandfeel failed"))
+        stop_shell(preserve_pins=False)
+        try:
+            set_tray_defaults()
+        finally:
+            start_shell()
     CURRENT.write_text("")
     print(tr("Layout reset to stock ({}). Previous state: {}\nBuild a new desktop and save it: desk save NAME", laf, b))
 
@@ -1038,8 +1123,9 @@ def kd(*args):
 def gui():
     cur = current()
     items = []
-    for n in themes():
-        items += [f"apply:{n}", ("● " if n == cur else "    ") + n]
+    for n in sorted(themes(), key=lambda n: (theme_group(n), n)):
+        items += [f"apply:{n}", ("● " if n == cur else "    ") + theme_group(n) + "  ·  " + n]
+    items += ["groups", tr("Theme categories…")]
     items += ["save", "💾 " + tr("Save the current desktop as a new theme…")]
     if cur:
         items += ["update", "💾 " + tr("Overwrite theme “{}” with the current state", cur)]
@@ -1057,6 +1143,8 @@ def gui():
     if rc != 0:
         return
     try:
+        if choice == "groups":
+            return edit_group()
         if choice.startswith("apply:"):
             name = choice[6:]
             if name == cur:
@@ -1143,6 +1231,8 @@ def main(argv):
         cmd_apply(one())
     elif cmd in ("rm", "delete"):
         cmd_rm(one())
+    elif cmd == "groups":
+        edit_group()
     elif cmd == "json":
         cmd_json()
     elif cmd == "preview":
