@@ -11,6 +11,7 @@ from pathlib import Path
 from assets import HERE, build, put, rgb
 from runtime import CONFIG, MARKER, SHARE, STATE, activate, local_value, refresh_effects
 from styles import STYLES
+from lockscene import SHELL, configure_shell
 
 ROOT = SHARE / "desk-themes"
 
@@ -55,7 +56,9 @@ def profile_config(directory, s, live=False):
     edit(kwin, "TabBox", {"LayoutName":ident})
     fade = s.key == "yuno"
     edit(kwin, "Plugins", {"fadeEnabled":str(fade).lower(), "scaleEnabled":str(not fade).lower(),
-                           "wobblywindowsEnabled":"false"})
+                           "wobblywindowsEnabled":"false", "slidingnotificationsEnabled":"false",
+                           "desk-notificationsEnabled":"true"})
+    edit(kwin, "Effect-desk-notifications", {"Design":s.key})
     if fade:
         edit(kwin, "Effect-fade", {"FadeInTime":s.duration,"FadeOutTime":155})
     else:
@@ -88,6 +91,7 @@ def install(active_notify=False):
     previous = STATE/"before.json"
     parent = (json.loads(previous.read_text())[0] if previous.exists() else
               local_value("konsolerc","Desktop Entry","DefaultProfile")) or "FALLBACK/"
+    system_shell = next(p/SHELL for p in sources if p != SHARE and (p/SHELL/"contents/lockscreen/LockScreen.qml").exists())
     targets = []
     for name, s in STYLES.items():
         theme = ROOT/name
@@ -110,8 +114,18 @@ def install(active_notify=False):
         targets.append(name)
     if not targets:
         return
+    effect = SHARE/"kwin/effects/desk-notifications"
+    put(effect/"metadata.json", json.dumps({
+        "KPackageStructure":"KWin/Effect", "X-Plasma-API":"javascript", "X-KDE-Ordering":61,
+        "KPlugin":{"Id":"desk-notifications","Name":"Desktop theme notifications","EnabledByDefault":False,
+                   "Category":"Appearance","License":"GPL-3.0-or-later","Version":"1.0"}}))
+    put(effect/"contents/code/main.js", (HERE/"notification.js").read_text())
+    put(effect/"contents/config/main.xml", '''<?xml version="1.0"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/>
+<group name=""><entry name="Design" type="String"><default>glass</default></entry></group></kcfg>''')
     put(assets_base, json.dumps(bases,indent=2))
     for name in targets:
+        configure_shell(SHARE, ROOT/name, system_shell, STYLES[name])
         profile_config(ROOT/name/"config", STYLES[name])
         put(ROOT/name/MARKER, STYLES[name].key+"\n")
     # Fedora sources ~/.bashrc.d. Other Bash setups can source this file explicitly.
@@ -121,7 +135,12 @@ def install(active_notify=False):
     shutil.copy2(HERE/"runtime.py",runtime)
     if current in targets:
         if active_notify:
-            subprocess.run(["plasma-apply-desktoptheme","desk-"+STYLES[current].key], check=True)
+            ident = "desk-"+STYLES[current].key
+            if local_value("plasmarc","Theme","name") == ident:
+                # Drop FrameSvg instances cached by already-running Plasma and KRunner.
+                subprocess.run(["plasma-apply-desktoptheme",bases[current]["plasma"]], check=True)
+            subprocess.run(["plasma-apply-desktoptheme",ident], check=True)
+        configure_shell(SHARE, ROOT/current, system_shell, STYLES[current], live=True)
         profile_config(CONFIG, STYLES[current], live=True)
         activate(ROOT/current)
         if active_notify:

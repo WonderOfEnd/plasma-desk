@@ -7,6 +7,8 @@ import wave
 from dataclasses import asdict
 from pathlib import Path
 
+from surfaces import artwork
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -88,17 +90,25 @@ def meter(s):
 
 def plasma(directory, base, name, s):
     # Link the rest of the installed desktop style so the panel and widgets retain their artwork.
+    generated = artwork(s)
+    generated["widgets/bar_meter_horizontal"] = meter(s)
     for f in base.rglob("*"):
         rel = f.relative_to(base)
         if f.is_dir() or rel.as_posix() in ("metadata.json", "metadata.desktop"):
             continue
-        if f.parent.name == "widgets" and f.name in ("bar_meter_horizontal.svg", "bar_meter_horizontal.svgz"):
+        if f.suffix in (".svg",".svgz") and f.parent.name+"/"+f.stem in generated:
             continue
         link(directory / rel, f)
     for variant in ("", "opaque", "solid", "translucent"):
-        put(directory / variant / "widgets/bar_meter_horizontal.svg", meter(s))
+        for asset, drawing in generated.items():
+            path = directory / variant / asset
+            for ext in (".svg",".svgz"):
+                previous = path.with_suffix(ext)
+                if previous.is_symlink():
+                    previous.unlink()
+            put(path.with_suffix(".svg"), drawing)
     info = json.loads((base / "metadata.json").read_text())
-    info["KPlugin"] = {"Id": directory.name, "Name": name, "Version": "1.0"}
+    info["KPlugin"] = {"Id": directory.name, "Name": name, "Version": "2.0"}
     put(directory / "metadata.json", json.dumps(info))
 
 

@@ -71,7 +71,8 @@ def refresh_effects():
         return
     endpoint = ["busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects"]
     enabled = {}
-    for name, default in (("fade","false"), ("scale","true"), ("wobblywindows","false")):
+    for name, default in (("fade","false"), ("scale","true"), ("wobblywindows","false"),
+                          ("desk-notifications","false"), ("slidingnotifications","true")):
         value = subprocess.check_output(["kreadconfig6", "--file", "kwinrc", "--group", "Plugins",
                                         "--key", name+"Enabled", "--default", default],text=True)
         enabled[name] = value.strip().lower() == "true"

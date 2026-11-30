@@ -1043,9 +1043,6 @@ def cmd_swap():
     if cur and theme_dir(cur).is_dir():
         (theme_dir(cur) / MAIN_OUTPUT).write_text(new + "\n")
     with locked():
-        runtime = SHARE / "plasma-desk/experience/runtime.py"
-        experience = runtime.is_file() and ((src_dir / "desk-experience").is_file() or
-                                             (ROOT / ".experience/active").is_file())
         stop_shell()
         try:
             place_layout(new)
