@@ -194,4 +194,6 @@ The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a s
 
 Session controls follow the desktop design and use KDE’s confirmation dialog for shutdown and restart. Charts marked Desk highlight sustained load after eight seconds: memory at 85/95% and CPU/GPU at 90/98%. The indicator clears after five seconds below the release threshold, four percentage points below the trigger. The GPU variant uses the installed PlainTop package and retains its settings and sensor details.
 
+After confirming shutdown or restart in KDE, the active Main theme plays a closing scene for about a second and a half across active screens. KDE then performs the selected action.
+
 ![Session controls](docs/session-controls.png)

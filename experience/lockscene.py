@@ -6,6 +6,7 @@ from pathlib import Path
 
 from desktop_daylight import configure_daylight
 from runtime import atomic
+from shutdown_scene import configure_shutdown
 
 SHELL = Path("plasma/shells/org.kde.plasma.desktop")
 LOCK = Path("contents/lockscreen")
@@ -92,6 +93,8 @@ def configure_shell(share, theme, system, style, live=False):
         atomic(package / LOCK / "LockScreenUi.qml", ui)
     atomic(entry, "// desk-lock-scene\n" + (native / "LockScreen.qml").read_text())
     configure_daylight(package, system, style)
+    if not configure_shutdown(package, system, style) and live:
+        warnings.warn(f"Using the stock power prompt from {system}: its action handlers have changed.")
     if not live:
         absent = theme/"config/.absent-data"
         if absent.is_file():
