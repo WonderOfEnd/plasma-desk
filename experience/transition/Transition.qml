@@ -7,13 +7,17 @@ Window {
     id: curtain
     required property var controller
     required property var targetScreen
-    required property string design
-    required property color ground
-    required property color panel
-    required property color light
-    required property color secondary
+    required property var outgoing
+    required property var incoming
 
     property real amount: 0
+    property real paletteMix: 0
+    property bool revealing: false
+    readonly property string design: revealing ? incoming.design : outgoing.design
+    readonly property color ground: mixColor(outgoing.ground, incoming.ground, paletteMix)
+    readonly property color panel: mixColor(outgoing.panel, incoming.panel, paletteMix)
+    readonly property color light: mixColor(outgoing.light, incoming.light, paletteMix)
+    readonly property color secondary: mixColor(outgoing.secondary, incoming.secondary, paletteMix)
 
     width: targetScreen.geometry.width
     height: targetScreen.geometry.height
@@ -29,8 +33,15 @@ Window {
     Layers.Window.keyboardInteractivity: Layers.Window.KeyboardInteractivityNone
     Layers.Window.activateOnShow: false
 
+    function mixColor(from, to, mix) {
+        return Qt.rgba(from.r + (to.r - from.r) * mix,
+                       from.g + (to.g - from.g) * mix,
+                       from.b + (to.b - from.b) * mix, 1)
+    }
+
     function depart() {
         closingCurtain.stop()
+        revealing = true
         openingCurtain.restart()
     }
 
@@ -41,18 +52,27 @@ Window {
         target: curtain
         property: "amount"
         to: 1
-        duration: 440
+        duration: 370
         easing.type: Easing.InOutCubic
         onFinished: curtain.controller.covered()
     }
 
-    NumberAnimation {
+    ParallelAnimation {
         id: openingCurtain
-        target: curtain
-        property: "amount"
-        to: 0
-        duration: 680
-        easing.type: Easing.InOutCubic
+        NumberAnimation {
+            target: curtain
+            property: "amount"
+            to: 0
+            duration: 600
+            easing.type: Easing.InOutCubic
+        }
+        NumberAnimation {
+            target: curtain
+            property: "paletteMix"
+            to: 1
+            duration: 250
+            easing.type: Easing.InOutSine
+        }
         onFinished: curtain.controller.revealed()
     }
 
@@ -70,6 +90,7 @@ Window {
         Connections {
             target: curtain
             function onAmountChanged() { art.requestPaint() }
+            function onPaletteMixChanged() { art.requestPaint() }
         }
     }
 }

@@ -1,9 +1,11 @@
 import QtQuick
 import "DayArt.js" as Art
+import "DayDetails.js" as Details
 
 Item {
     id: daylight
     required property string design
+    property bool animated: false
     property int period: Art.periodAt(localTime)
     property date localTime: new Date()
 
@@ -76,5 +78,36 @@ Item {
     Plate {
         phase: daylight.shown
         opacity: daylight.mix
+    }
+
+    Canvas {
+        id: details
+        property real seconds: 0
+        readonly property real detailScale: Math.min(1, 830 / Math.max(1, daylight.width, daylight.height))
+        width: Math.round(daylight.width * detailScale)
+        height: Math.round(daylight.height * detailScale)
+        scale: 1 / detailScale
+        transformOrigin: Item.TopLeft
+        opacity: daylight.mix
+
+        onAvailableChanged: if (available) requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: Details.paint(getContext("2d"), width, height, daylight.design, daylight.shown, seconds)
+
+        Connections {
+            target: daylight
+            function onShownChanged() { details.requestPaint() }
+        }
+
+        Timer {
+            interval: 90
+            running: daylight.visible && daylight.animated
+            repeat: true
+            onTriggered: {
+                details.seconds += interval / 1000
+                details.requestPaint()
+            }
+        }
     }
 }

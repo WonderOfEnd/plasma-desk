@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QObject, QSocketNotifier, QTimer, QUrl, Slot
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickWindow
 
@@ -14,8 +14,17 @@ sys.path.insert(0, str(HERE.parent))
 from styles import STYLES
 
 
+def look_for(key):
+    style = next((style for style in STYLES.values() if style.key == key), None)
+    if style is None:
+        return {"design": "plain", "ground": QColor("#171b22"), "panel": QColor("#27313b"),
+                "light": QColor("#bcc6d4"), "secondary": QColor("#a5b4c6")}
+    return {"design": style.key, "ground": QColor(style.ground), "panel": QColor(style.panel),
+            "light": QColor(style.light), "secondary": QColor(style.second)}
+
+
 class Bridge(QObject):
-    def __init__(self, app, style):
+    def __init__(self, app, outgoing, incoming):
         super().__init__()
         self.app = app
         self.windows = []
@@ -28,9 +37,8 @@ class Bridge(QObject):
             raise RuntimeError(self.component.errorString())
         for screen in app.screens():
             window = self.component.createWithInitialProperties({
-                "controller": self, "targetScreen": screen, "design": style.key,
-                "ground": style.ground, "panel": style.panel,
-                "light": style.light, "secondary": style.second,
+                "controller": self, "targetScreen": screen,
+                "outgoing": outgoing, "incoming": incoming,
             })
             if window is None:
                 raise RuntimeError(self.component.errorString())
@@ -73,12 +81,12 @@ class Bridge(QObject):
 
 
 def main():
-    key = sys.argv[1]
-    style = next(style for style in STYLES.values() if style.key == key)
+    keys = sys.argv[1:]
+    outgoing, incoming = look_for(keys[0]), look_for(keys[-1])
     QQuickWindow.setDefaultAlphaBuffer(True)
     app = QGuiApplication([sys.argv[0]])
     app.setQuitOnLastWindowClosed(False)
-    bridge = Bridge(app, style)
+    bridge = Bridge(app, outgoing, incoming)
     return app.exec()
 
 

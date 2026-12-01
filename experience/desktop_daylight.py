@@ -22,11 +22,19 @@ def configure_daylight(package, stock, style):
         anchors.fill: parent
         visible: root.containment?.wallpaper !== undefined && root.containment?.wallpaper !== null
         z: 10000
+        animated: {{
+            const wallpaper = root.containment?.wallpaper
+            const plugin = root.containment?.plasmoid?.wallpaperPlugin
+            if (plugin === "local.web.wallpaper")
+                return wallpaper?.paused === false
+            return plugin === "luisbocanegra.smart.video.wallpaper.reborn" && wallpaper?.playing === true
+        }}
         design: {json.dumps(style.key)}
     }}
 """
     views = package / VIEWS
     atomic(views / "DayArt.js", (HERE / "daylight/DayArt.js").read_text())
+    atomic(views / "DayDetails.js", (HERE / "daylight/DayDetails.js").read_text())
     atomic(views / "DeskDaylight.qml", (HERE / "daylight/Daylight.qml").read_text())
     atomic(views / "Desktop.qml", desktop.replace(anchor, anchor + layer, 1))
     return True

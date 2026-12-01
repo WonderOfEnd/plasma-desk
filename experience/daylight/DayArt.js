@@ -34,6 +34,7 @@ function alpha(color, opacity) {
 }
 
 function glow(ctx, x, y, rx, ry, color, strength) {
+    strength *= .56
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(rx, ry)
@@ -47,6 +48,7 @@ function glow(ctx, x, y, rx, ry, color, strength) {
 }
 
 function stripe(ctx, width, y, spread, color, strength, angle) {
+    strength *= .56
     ctx.save()
     ctx.translate(width * .5, y)
     ctx.rotate(angle)
@@ -146,7 +148,7 @@ function apartment(ctx, width, height, period, color) {
         const x = width * (.627 + col * .065)
         const y = height * (.38 + row * .091 - col * .018)
         glow(ctx, x, y, size * .028, size * .024, glowColor, .34)
-        ctx.fillStyle = alpha(glowColor, period === 2 ? .51 : .34)
+        ctx.fillStyle = alpha(glowColor, period === 2 ? .36 : .25)
         ctx.fillRect(x - size * .007, y - size * .0035, size * .014, size * .007)
     }
     glow(ctx, width * .70, height * .90, width * .30, height * .17, glowColor, .17)

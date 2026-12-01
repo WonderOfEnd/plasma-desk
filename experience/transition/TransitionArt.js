@@ -179,7 +179,12 @@ function yuno(ctx, f) {
     ctx.restore()
 }
 
-const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno}
+function plain(ctx, frame) {
+    ctx.globalAlpha = frame.progress
+    ctx.fillRect(0, 0, frame.width, frame.height)
+}
+
+const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, plain}
 
 function paint(ctx, width, height, view) {
     ctx.clearRect(0,0,width,height)

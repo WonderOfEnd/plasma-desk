@@ -593,13 +593,15 @@ def stop_shell(preserve_pins=True):
     if preserve_pins:
         panel_pins().capture(ROOT)
     if shell_under_systemd():
-        run("systemctl", "--user", "stop", "plasma-plasmashell.service")
-    else:
-        run("kquitapp6", "plasmashell")
+        # A successful stop already waits for this unit to exit.
+        if run("systemctl", "--user", "stop", "plasma-plasmashell.service").returncode == 0:
+            return
+    run("kquitapp6", "plasmashell")
     for _ in range(50):
-        if run("pgrep", "-x", "plasmashell").returncode != 0:
+        if run("busctl", "--user", "status", "org.kde.plasmashell").returncode != 0:
             return
         time.sleep(0.1)
+    raise RuntimeError("Plasma did not release its session bus name")
 
 
 def start_shell():
@@ -769,15 +771,22 @@ def notify_apps():
     run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
 
 
+def transition_style(directory):
+    marker = directory / "desk-experience"
+    return marker.read_text().strip() if marker.is_file() else "plain"
+
+
 def start_transition(src_dir):
     helper = SHARE / "plasma-desk/experience/transition/bridge.py"
-    marker = src_dir / "desk-experience"
-    if not os.environ.get("WAYLAND_DISPLAY") or not helper.is_file() or not marker.is_file():
+    if not os.environ.get("WAYLAND_DISPLAY") or not helper.is_file():
+        return None
+    outgoing, incoming = transition_style(ROOT / current()), transition_style(src_dir)
+    if outgoing == incoming == "plain":
         return None
     env = dict(os.environ, QT_QPA_PLATFORM="wayland", QT_WAYLAND_SHELL_INTEGRATION="layer-shell")
     try:
         process = subprocess.Popen(
-            [sys.executable, "-I", str(helper), marker.read_text().strip()],
+            [sys.executable, "-I", str(helper), outgoing, incoming],
             env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         )
     except OSError:
