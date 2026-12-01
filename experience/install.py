@@ -133,6 +133,9 @@ def install(active_notify=False):
     runtime = SHARE/"plasma-desk/experience/runtime.py"
     runtime.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(HERE/"runtime.py",runtime)
+    shutil.copy2(HERE / "styles.py", runtime.parent / "styles.py")
+    shutil.copytree(HERE / "transition", runtime.parent / "transition", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__"))
     if current in targets:
         if active_notify:
             ident = "desk-"+STYLES[current].key

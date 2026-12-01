@@ -40,6 +40,7 @@ import hashlib
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -768,25 +769,63 @@ def notify_apps():
     run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
 
 
-def install(src_dir):
+def start_transition(src_dir):
+    helper = SHARE / "plasma-desk/experience/transition/bridge.py"
+    marker = src_dir / "desk-experience"
+    if not os.environ.get("WAYLAND_DISPLAY") or not helper.is_file() or not marker.is_file():
+        return None
+    env = dict(os.environ, QT_QPA_PLATFORM="wayland", QT_WAYLAND_SHELL_INTEGRATION="layer-shell")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, "-I", str(helper), marker.read_text().strip()],
+            env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+    readable, _, _ = select.select([process.stdout], [], [], 2)
+    if readable and os.read(process.stdout.fileno(), 64) == b"ready\n":
+        return process
+    end_transition(process)
+    return None
+
+
+def end_transition(process):
+    if process is None:
+        return
+    process.stdin.close()  # EOF tells the helper to reveal the new desktop.
+    process.stdout.close()
+    try:
+        process.wait(timeout=1.7)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def install(src_dir, name=None):
     # plasmashell rewrites its config files on exit, so they are written while it is stopped.
     with locked():
         runtime = SHARE / "plasma-desk/experience/runtime.py"
         experience = runtime.is_file() and ((src_dir / "desk-experience").is_file() or
                                              (ROOT / ".experience/active").is_file())
-        stop_shell()
+        transition = start_transition(src_dir)
         try:
-            write_back(src_dir)
+            stop_shell()
+            try:
+                write_back(src_dir)
+                if experience:
+                    subprocess.run([sys.executable, "-I", str(runtime), str(src_dir)], check=True)
+                PLACED.unlink(missing_ok=True)      # the theme's files are in theme order
+                f = src_dir / MAIN_OUTPUT
+                place_layout(f.read_text().strip() if f.is_file() else "")
+            finally:
+                start_shell()
+            notify_apps()
             if experience:
-                subprocess.run([sys.executable, "-I", str(runtime), str(src_dir)], check=True)
-            PLACED.unlink(missing_ok=True)      # the theme's files are in theme order
-            f = src_dir / MAIN_OUTPUT
-            place_layout(f.read_text().strip() if f.is_file() else "")
+                subprocess.run([sys.executable, "-I", str(runtime), "--refresh-effects"], check=True)
+            if name is not None:
+                CURRENT.write_text(name)
         finally:
-            start_shell()
-    notify_apps()
-    if experience:
-        subprocess.run([sys.executable, "-I", str(runtime), "--refresh-effects"], check=True)
+            end_transition(transition)
 
 
 def backup():
@@ -972,8 +1011,7 @@ def cmd_apply(name):
     for m in missing_deps(d):
         print(tr("⚠ not installed: {}", m), file=sys.stderr)
     b = backup()
-    install(d)
-    CURRENT.write_text(name)
+    install(d, name)
     print(tr("Theme “{}” applied. Previous state: {}", name, b))
 
 
@@ -1022,11 +1060,11 @@ def cmd_restore():
     if not olds:
         die(tr("No backups"))
     last = olds[-1]
-    install(last)
     try:
-        CURRENT.write_text((last / "from").read_text())
+        name = (last / "from").read_text()
     except OSError:
-        pass
+        name = None
+    install(last, name)
     shutil.rmtree(last)
     print(tr("Restored the state from {}", last.name))
 

@@ -4,6 +4,7 @@ import shutil
 import warnings
 from pathlib import Path
 
+from desktop_daylight import configure_daylight
 from runtime import atomic
 
 SHELL = Path("plasma/shells/org.kde.plasma.desktop")
@@ -90,6 +91,7 @@ def configure_shell(share, theme, system, style, live=False):
         atomic(package / LOCK / "DeskScene.qml", Path(__file__).with_name("LockScene.qml").read_text())
         atomic(package / LOCK / "LockScreenUi.qml", ui)
     atomic(entry, "// desk-lock-scene\n" + (native / "LockScreen.qml").read_text())
+    configure_daylight(package, system, style)
     if not live:
         absent = theme/"config/.absent-data"
         if absent.is_file():
