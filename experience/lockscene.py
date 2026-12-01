@@ -33,6 +33,13 @@ def greeter_ui(native, style):
             }
             seenPositionChange = true
         }""",
+        "        WallpaperFader {\n            anchors.fill: parent": """        WallpaperFader {
+            anchors.fill: parent
+            scale: 1 + atmosphere.cameraZoom
+            transform: Translate {
+                x: atmosphere.cameraZoom * (atmosphere.width / 2 - atmosphere.originX) * .32
+                y: atmosphere.cameraZoom * (atmosphere.height / 2 - atmosphere.originY) * .32
+            }""",
         "        DropShadow {\n            id: clockShadow": f"""        DeskScene {{
             id: atmosphere
             anchors.fill: parent
@@ -79,6 +86,7 @@ def configure_shell(share, theme, system, style, live=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
     if ui is not None:
+        atomic(package / LOCK / "LockMotion.js", Path(__file__).with_name("LockMotion.js").read_text())
         atomic(package / LOCK / "DeskScene.qml", Path(__file__).with_name("LockScene.qml").read_text())
         atomic(package / LOCK / "LockScreenUi.qml", ui)
     atomic(entry, "// desk-lock-scene\n" + (native / "LockScreen.qml").read_text())
