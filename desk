@@ -784,9 +784,13 @@ def start_transition(src_dir):
     if outgoing == incoming == "plain":
         return None
     env = dict(os.environ, QT_QPA_PLATFORM="wayland", QT_WAYLAND_SHELL_INTEGRATION="layer-shell")
+    args = [sys.executable, "-I", str(helper), outgoing, incoming]
+    ready_probe = src_dir / "share" / DATA_DIRS[0] / "contents/views/DeskWallpaperReady.qml"
+    if incoming != "plain" and ready_probe.is_file():
+        args.append("--wait-wallpaper")
     try:
         process = subprocess.Popen(
-            [sys.executable, "-I", str(helper), outgoing, incoming],
+            args,
             env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         )
     except OSError:
@@ -794,7 +798,10 @@ def start_transition(src_dir):
     readable, _, _ = select.select([process.stdout], [], [], 2)
     if readable and os.read(process.stdout.fileno(), 64) == b"ready\n":
         return process
-    end_transition(process)
+    process.kill()
+    process.wait()
+    process.stdin.close()
+    process.stdout.close()
     return None
 
 
@@ -804,7 +811,7 @@ def end_transition(process):
     process.stdin.close()  # EOF tells the helper to reveal the new desktop.
     process.stdout.close()
     try:
-        process.wait(timeout=1.7)
+        process.wait(timeout=5.5)
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait()

@@ -18,6 +18,7 @@ def configure_daylight(package, stock, style):
         return False
     layer = f"""
     DeskDaylight {{
+        id: deskLighting
         parent: root.containment?.wallpaper ?? root
         anchors.fill: parent
         visible: root.containment?.wallpaper !== undefined && root.containment?.wallpaper !== null
@@ -31,10 +32,21 @@ def configure_daylight(package, stock, style):
         }}
         design: {json.dumps(style.key)}
     }}
+
+    Loader {{
+        source: "DeskWallpaperReady.qml"
+        onLoaded: {{
+            item.wallpaper = Qt.binding(() => root.containment?.wallpaper ?? null)
+            item.pluginName = Qt.binding(() => root.containment?.plasmoid?.wallpaperPlugin ?? "")
+            item.outputName = Qt.binding(() => desktop.screenToFollow?.name ?? "")
+            item.design = deskLighting.design
+        }}
+    }}
 """
     views = package / VIEWS
     atomic(views / "DayArt.js", (HERE / "daylight/DayArt.js").read_text())
     atomic(views / "DayDetails.js", (HERE / "daylight/DayDetails.js").read_text())
     atomic(views / "DeskDaylight.qml", (HERE / "daylight/Daylight.qml").read_text())
+    atomic(views / "DeskWallpaperReady.qml", (HERE / "daylight/WallpaperReady.qml").read_text())
     atomic(views / "Desktop.qml", desktop.replace(anchor, anchor + layer, 1))
     return True

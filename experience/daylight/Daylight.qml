@@ -80,33 +80,44 @@ Item {
         opacity: daylight.mix
     }
 
-    Canvas {
+    Item {
         id: details
-        property real seconds: 0
-        readonly property real detailScale: Math.min(1, 830 / Math.max(1, daylight.width, daylight.height))
-        width: Math.round(daylight.width * detailScale)
-        height: Math.round(daylight.height * detailScale)
-        scale: 1 / detailScale
-        transformOrigin: Item.TopLeft
+        anchors.fill: parent
+        clip: true
         opacity: daylight.mix
+        property real seconds: 0
+        readonly property real unit: Math.min(width, height) / 495
 
-        onAvailableChanged: if (available) requestPaint()
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: Details.paint(getContext("2d"), width, height, daylight.design, daylight.shown, seconds)
-
-        Connections {
-            target: daylight
-            function onShownChanged() { details.requestPaint() }
+        FrameAnimation {
+            running: daylight.visible && daylight.animated
+            onTriggered: details.seconds += Math.min(.05, frameTime)
         }
 
-        Timer {
-            interval: 90
-            running: daylight.visible && daylight.animated
-            repeat: true
-            onTriggered: {
-                details.seconds += interval / 1000
-                details.requestPaint()
+        Repeater {
+            model: Details.elements(daylight.design, daylight.shown)
+            delegate: Item {
+                id: sprite
+                required property var modelData
+                readonly property real elapsed: details.seconds
+                readonly property real beat: Details.fraction(modelData.seed + elapsed * modelData.pulse)
+                readonly property real sway: Math.sin(elapsed * .62 + modelData.seed * 8) * modelData.drift
+                width: modelData.size * details.unit
+                height: width * modelData.aspect
+                x: Details.fraction(modelData.x + elapsed * modelData.dx + sway) * (details.width + width) - width
+                y: Details.fraction(modelData.y + elapsed * modelData.dy) * (details.height + height) - height
+                scale: modelData.kind === "ring" ? .52 + beat * 1.4 : 1
+                opacity: modelData.alpha * (modelData.pulse > 0 ? .25 + .75 * Math.sin(Math.PI * beat) : 1)
+
+                Canvas {
+                    id: artwork
+                    width: 32
+                    height: 32
+                    anchors.centerIn: parent
+                    transform: Scale { xScale: sprite.width / 32; yScale: sprite.height / 32; origin.x: 16; origin.y: 16 }
+                    // Paint the small texture once; subsequent frames move or scale the item.
+                    onAvailableChanged: if (available) requestPaint()
+                    onPaint: Details.paint(getContext("2d"), sprite.modelData)
+                }
             }
         }
     }
