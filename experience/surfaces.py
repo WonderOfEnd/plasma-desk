@@ -55,7 +55,8 @@ def frame(prefix, s, role):
                 art += f'<rect y="{h-1}" width="{w}" height="1" fill="{accent}" opacity=".72"/>'
             if side in ("left","topleft","bottomleft") and (popup or role=="selected"):
                 art += f'<rect width="{3 if role=="selected" else 1}" height="{h}" fill="{accent}"/>'
-            if side=="left" and role in ("selected","base"):
+            # Keep the area for the native search and password field icons clear.
+            if side=="left" and role=="selected":
                 art += f'<path d="{MARKERS[s.key]}" fill="none" stroke="{accent}" stroke-width="1.5"/>'
             if side=="top" and popup and s.key in ("tide","forest","ascii"):
                 art += f'<path d="{MARKERS[s.key]}" transform="translate(2 1) scale(.55)" fill="none" stroke="{s.second}" opacity=".55"/>'

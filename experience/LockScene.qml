@@ -8,26 +8,11 @@ Item {
     property real progress: 1
     property real originX: width * .76
     property real originY: height * .65
-    property point previous: Qt.point(-1,-1)
+    enabled: false // The greeter owns all pointer and keyboard input.
     function stir(pos) {
         if (motion.running || !visible || width < 1) return
         originX = pos.x; originY = pos.y
         motion.restart()
-    }
-    HoverHandler {
-        id: pointer
-        blocking: false
-        onPointChanged: {
-            const p = point.position
-            if (scene.previous.x >= 0 && Math.hypot(p.x-scene.previous.x,p.y-scene.previous.y) > 2)
-                scene.stir(p)
-            scene.previous = Qt.point(p.x,p.y)
-        }
-        onHoveredChanged: if (!hovered) scene.previous = Qt.point(-1,-1)
-    }
-    TapHandler {
-        gesturePolicy: TapHandler.DragThreshold
-        onPressedChanged: if (pressed) scene.stir(point.position)
     }
     NumberAnimation {
         id: motion

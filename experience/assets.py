@@ -108,7 +108,7 @@ def plasma(directory, base, name, s):
                     previous.unlink()
             put(path.with_suffix(".svg"), drawing)
     info = json.loads((base / "metadata.json").read_text())
-    info["KPlugin"] = {"Id": directory.name, "Name": name, "Version": "2.0"}
+    info["KPlugin"] = {"Id": directory.name, "Name": name, "Version": "2.1"}
     put(directory / "metadata.json", json.dumps(info))
 
 
