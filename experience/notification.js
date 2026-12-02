@@ -8,6 +8,7 @@ const arrivals = {
     forest: [0, 29, .99, .78, 255],
     ascii:  [0, 0, 1, .68, 98],
     yuno:   [0, 3, 1, 1, 285],
+    drow:   [26, -8, .97, .86, 206],
 };
 effects.windowAdded.connect(w => {
     if (!(w.notification || w.criticalNotification) || effects.hasActiveFullScreenEffect)

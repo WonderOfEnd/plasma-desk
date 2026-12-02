@@ -361,7 +361,25 @@ function yuno(ctx, frame) {
     }
 }
 
-const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno}
+function drow(ctx, frame) {
+    const flare = smooth(.03, .86, frame.phase)
+    glow(ctx, frame.width * (.14 + .66 * flare), frame.height * .55,
+         frame.width * .42, frame.height * .27, frame.secondary, .28)
+    const horizon = frame.height * (.80 - .25 * flare)
+    wash(ctx, frame, horizon, -.18, frame.height * .064, frame.accent, .30)
+    for (let i = 0; i < 90; i++) {
+        const depth = sample(i, 61)
+        const x = frame.width * wrap(sample(i, 62) + frame.phase * (.20 + depth * .44))
+        const y = frame.height * wrap(sample(i, 63) - frame.phase * (.04 + depth * .19))
+        const reach = frame.unit * (5 + depth * 64)
+        streak(ctx, x, y, reach, -reach * (.25 + i % 4 * .04), frame.unit * (depth + .5),
+               i % 4 ? frame.accent : frame.secondary, .14 + depth * .37)
+        if (i % 6 === 0)
+            dot(ctx, x, y, frame.unit * (1.4 + depth * 1.7), frame.accent, .68)
+    }
+}
+
+const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno, drow}
 
 function paint(ctx, scene, width, height) {
     ctx.clearRect(0, 0, width, height)

@@ -9,7 +9,8 @@ CLOCK = 'local.desk.timepieces'
 POWER = 'local.desk.session'
 GPU = 'local.desk.gpumonitor'
 DESIGNS = {'ASCII Crystal':'ascii','Furina':'furina','Mount Fuji':'fuji','Night of Russia':'night',
-           'Ruby Eyes':'ruby','Sakura Oasis':'sakura','Winter Forest':'winter','Yuno':'yuno'}
+           'Ruby Eyes':'ruby','Sakura Oasis':'sakura','Winter Forest':'winter','Yuno':'yuno',
+           'Drow Ranger':'drow'}
 # left/right instrument bank, top plate, dial, weather, audio, session controls
 POSITIONS = {
     'ascii':  ('left',(405,50),(1568,64),(1512,336),(1464,784),(1552,608)),
@@ -20,6 +21,7 @@ POSITIONS = {
     'sakura': ('right',(72,80),(144,222),(88,510),(40,816),(1600,816)),
     'winter': ('left',(1500,48),(1568,168),(1512,408),(1464,612),(64,816)),
     'yuno':   ('left',(1512,64),(1580,218),(1512,814),(1015,856),(64,816)),
+    'drow':   ('right',(48,56),(102,194),(48,470),(40,798),(1616,830)),
 }
 # CPU and memory faces, main/accent/dim colors, audio shape, text gauge alphabet
 STYLES = {
@@ -31,6 +33,7 @@ STYLES = {
     'sakura':('colorgrid','barchart','#ffb8c5','#d0ec9a','#c9a9a5','pixels','■','▫','▪'),
     'winter':('linechart','textonly','#92aaa6','#c1d1c9','#8d9e99','needle','┃','┊','─'),
     'yuno':  ('textonly','linechart','#c0dfdf','#efbfc9','#9daebf','water','━','─','·'),
+    'drow':  ('horizontalbars','colorgrid','#81c9ff','#c6d9ff','#7a9ac5','icicles','▰','▱','╱'),
 }
 # Layout, bars, radius, sweep, rotation, stroke, spacing, minimum, amplitude, blocks
 AUDIO = {
@@ -38,6 +41,7 @@ AUDIO = {
     'orbit':(0,76,152,220,70,2,3,3,32,0), 'windows':(1,46,0,360,0,5,4,3,70,1),
     'facet':(0,48,136,315,23,4,4,4,45,1), 'pixels':(1,44,0,360,0,6,3,4,56,1),
     'needle':(0,96,143,168,96,2,1,4,35,0),'water':(1,78,0,360,0,2,3,2,42,0),
+    'icicles':(1,66,0,360,0,2,3,2,49,0),
 }
 
 
@@ -87,7 +91,7 @@ def transform(text, name):
         if role:roles[role]=k
         if analyzed and role == 'gpu':
             update(k,plugin=GPU)
-            general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c'}.get(design,''))
+            general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c','drow':'#e1101e32'}.get(design,''))
         if analyzed and role == 'actions' and styled:
             update(k,plugin=POWER)
             general(k,design=design)

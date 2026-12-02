@@ -22,7 +22,8 @@ PlasmoidItem {
         mac:["#f2f5ff","#333b51"], xp:["#ffffff","#285893"], win11:["#e7f2ff","#233448"],
         glass:["#e4e8ef","#192027"], night:["#ffc568","#14253a"], fuji:["#e5c1ff","#33274c"],
         sakura:["#ffd1c6","#443842"], winter:["#c0d2ca","#1b292b"], furina:["#b7eef6","#173a54"],
-        yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#c6c4d8","#222330"]
+        yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#c6c4d8","#222330"],
+        drow:["#c4e7ff","#13243b"]
     })[design] || ["#f0f1f4","#253042"]
     readonly property string iconName: {
         const s = String(report.condition || "").toLowerCase()
@@ -73,9 +74,34 @@ PlasmoidItem {
         readonly property color paper: root.colors[1]
         Rectangle {
             anchors.fill: parent; radius: parent.radius; color: card.paper
+            visible: root.design !== "drow"
             opacity: root.design === "winter" ? .94 : .82
             border.width: root.design === "furina" || root.design === "ascii" ? 1 : 0
             border.color: card.ink
+        }
+        Canvas {
+            anchors.fill: parent
+            visible: root.design === "drow"
+            onVisibleChanged: if (visible) requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+            onPaint: {
+                const c=getContext("2d")
+                c.clearRect(0,0,width,height)
+                c.beginPath()
+                c.moveTo(1,21);c.lineTo(22,1);c.lineTo(width-1,1)
+                c.lineTo(width-1,height-23);c.lineTo(width-24,height-1);c.lineTo(1,height-1)
+                c.closePath()
+                const tint=c.createLinearGradient(0,0,width,height)
+                tint.addColorStop(0,"#253d58");tint.addColorStop(.49,"#11223a");tint.addColorStop(1,"#1b2e49")
+                c.fillStyle=tint;c.fill()
+                c.strokeStyle="#739fc7";c.lineWidth=1;c.stroke()
+                c.beginPath()
+                c.moveTo(4,23);c.lineTo(23,4);c.lineTo(92,4)
+                c.moveTo(width-87,height-4);c.lineTo(width-25,height-4);c.lineTo(width-4,height-24)
+                c.strokeStyle="#c4e7ff";c.stroke()
+            }
         }
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 12; spacing: 2

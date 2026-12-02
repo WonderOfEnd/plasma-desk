@@ -184,7 +184,38 @@ function plain(ctx, frame) {
     ctx.fillRect(0, 0, frame.width, frame.height)
 }
 
-const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, plain}
+function drow(ctx, f) {
+    const edge = f.width * (1.33 * f.progress - .18)
+    const glow = Math.sin(Math.PI * f.progress)
+    const ledges = [[.02, .10], [.23, -.10], [.38, .05], [.62, -.08], [.80, .02], [1, -.02]]
+    const point = ([y, dx]) => [edge + f.width * (dx - y * .11) * glow, y * f.height]
+    const rim = ledges.map(point)
+    ctx.beginPath()
+    ctx.moveTo(-2, -1)
+    ctx.lineTo(rim[0][0], -1)
+    for (const [x, y] of rim)
+        ctx.lineTo(x, y)
+    ctx.lineTo(-2, f.height + 2)
+    ctx.closePath()
+    ctx.fillStyle = f.shade
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(rim[0][0], -1)
+    for (const [x, y] of rim)
+        ctx.lineTo(x, y)
+    ctx.strokeStyle = tint(f.light, .55 * glow)
+    ctx.lineWidth = Math.max(1, f.height * .004)
+    ctx.stroke()
+    for (let i = 0; i < 28; i++) {
+        const d = ((i * 193 + 9) % 521) / 521
+        const x = edge - f.width * d * .24
+        const y = f.height * ((i * 57 % 193) / 193)
+        ctx.fillStyle = tint(i % 3 === 0 ? f.light : f.secondary, glow * (.16 + .34 * d))
+        ctx.fillRect(x, y, (1 + d * 5) * f.height / 540, (1 + d) * f.height / 540)
+    }
+}
+
+const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, drow, plain}
 
 function paint(ctx, width, height, view) {
     ctx.clearRect(0,0,width,height)

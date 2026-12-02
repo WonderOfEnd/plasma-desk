@@ -44,4 +44,7 @@ STYLES = {
     "Yuno": Style("yuno", "#22232b", "#353741", "#e4e2e8", "#c4c0d1", "#d6b4bb", 9, 220, .998, 440,
         r"\w  ·", "M15 31l15-9m-11 12 14-9 M17 23h4 M27 34h4",
         '<path d="M0 7h10m2-3h4" stroke-width="1.4"/>'),
+    "Drow Ranger": Style("drow", "#0c1424", "#1a2e49", "#e2efff", "#a9ddff", "#6f91de", 4, 156, .968, 622,
+        r"❄  \w  ›", "M24 18l7 8-7 11-7-11z M17 26h14 M24 18v19 M20 23l8 9",
+        '<path d="M0 8l5-6 3 6 5-6 3 6M5 2l2 3" stroke-width="1.2"/>'),
 }

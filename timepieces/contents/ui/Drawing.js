@@ -10,7 +10,8 @@ const palettes = {
     winter: ["#1c292c","#92a8a5","#b2cdcf","#d6e3dd"],
     yuno: ["#374959","#b5d6d8","#eebac3","#eff5ed"],
     ruby: ["#28101e","#d93c56","#ffa496","#fff0df"],
-    ascii: ["#191a26","#aaa8c0","#cdc9df","#dedde8"]
+    ascii: ["#191a26","#aaa8c0","#cdc9df","#dedde8"],
+    drow: ["#0f2036","#719acc","#a9ddff","#e2efff"]
 }
 function rect(c,x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
 function path(c,points,color,weight,fill) {
@@ -69,6 +70,21 @@ function waves(c,x,y,w,p,phase) {
 }
 function dial(c,id,d,p) {
     const minute=d.getMinutes()/60, hour=(d.getHours()%12+minute)/12
+    if(id==="drow"){
+        const rim=[[120,18],[181,40],[211,89],[209,158],[170,205],[120,222],
+                   [66,204],[28,158],[28,90],[59,40],[120,18]]
+        const ice=c.createLinearGradient(31,35,221,210)
+        ice.addColorStop(0,"#223b57");ice.addColorStop(.48,p[0]);ice.addColorStop(1,"#12253f")
+        path(c,rim,ice,0,true);path(c,rim,p[1],1.3)
+        path(c,[[28,90],[59,40],[120,18],[181,40]],p[2],1.4)
+        for(let i=0;i<60;i++){
+            const a=polar(120,120,80,i/60),b=polar(120,120,i%5?77:71,i/60)
+            path(c,[a,b],i%5?p[1]:p[2],i%5?.7:1.55)
+        }
+        for(const [text,x,y] of [["12",120,55],["3",178,120],["6",120,183],["9",62,120]])
+            label(c,text,x,y,15,p[3],"serif")
+        hands(c,d,p);star(c,120,120,7,p[2]);return
+    }
     if(id==="night") {
         // Each numeral occupies a separate set of lit windows in the two towers.
         rect(c,16,66,98,147,p[0]); rect(c,118,42,107,171,"#15273f")
@@ -173,6 +189,14 @@ function plate(c,id,date,p,isDate,locale) {
         path(c,[[10,76],[37,19],[349,19],[322,81]],"rgba(44,11,28,.88)",0,true)
         path(c,[[26,79],[52,25],[140,25]],p[1],2)
         path(c,[[270,75],[315,75],[339,24]],p[2],1);font="serif"
+    } else if(id==="drow"){
+        const fill=c.createLinearGradient(10,18,350,84)
+        fill.addColorStop(0,"#233b57");fill.addColorStop(.45,p[0]);fill.addColorStop(1,"#14283e")
+        const plate=[[10,56],[39,16],[346,16],[350,49],[321,88],[14,88],[10,56]]
+        path(c,plate,fill,0,true);path(c,plate,p[1],1)
+        path(c,[[10,56],[39,16],[120,16]],p[2],1.5)
+        path(c,[[262,88],[321,88],[350,49]],p[2],1.2)
+        star(c,69,52,7,p[2]);star(c,292,52,5,p[1]);font="serif"
     } else if(id==="ascii"){
         rect(c,10,13,340,78,p[0]);label(c,">_",30,54,17,p[1],"monospace")
         path(c,[[14,33],[14,17],[36,17]],p[1],2);path(c,[[346,70],[346,87],[325,87]],p[1],2)

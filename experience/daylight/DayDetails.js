@@ -16,7 +16,8 @@ const colors = {
     night: ["#c4ccd7", "#a9bdcf", "#a3b6d0", "#9aacc8"],
     glass: ["#ded4d9", "#e4edf3", "#d6c5bd", "#c9dbec"],
     ascii: ["#a99cbf", "#b1c6d9", "#ccb0cb", "#9c9bc8"],
-    yuno: ["#b7c8d4", "#c7d7e2", "#d1bfc9", "#aabbd3"]
+    yuno: ["#b7c8d4", "#c7d7e2", "#d1bfc9", "#aabbd3"],
+    drow: ["#aec7e6", "#c8e7ff", "#ababed", "#82c5fc"]
 }
 
 function scatter(to, kind, color, count, motion) {
@@ -85,6 +86,11 @@ function elements(design, phase) {
         mist(.10)
         add("drop", 17, -.001, .073, 21, .42, {drift: .004, pulse: .11})
         break
+    case "drow":
+        add("ice", dark ? 22 : 15, .076, -.023, 19, .45,
+            {top: .19, range: .75, drift: .008, pulse: .14})
+        add("mist", 3, .021, -.003, 330, .10, {top: .68, range: .22, aspect: .13})
+        break
     }
     return output
 }
@@ -143,6 +149,11 @@ function paint(ctx, motif) {
         ctx.quadraticCurveTo(9,8,16,17)
         ctx.quadraticCurveTo(25,6,30,11)
         ctx.stroke()
+        break
+    case "ice":
+        ctx.beginPath()
+        ctx.moveTo(2, 22); ctx.lineTo(27, 8); ctx.lineTo(29, 10); ctx.lineTo(13, 20)
+        ctx.closePath(); ctx.fill()
         break
     case "rain":
         path(ctx, [12,28,21,3])

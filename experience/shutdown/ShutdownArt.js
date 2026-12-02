@@ -301,7 +301,45 @@ function yuno(ctx, p, colors) {
     disk(ctx, 482, 258, 2.4, 1.4, colors.light)
 }
 
-const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno}
+function drow(ctx, p, colors) {
+    const frost = smooth(p, .06, .83)
+    glow(ctx, 474, 277, 300, colors.second, .38 * (1 - frost))
+    for (let bank = 0; bank < 2; bank++) {
+        ctx.save()
+        if (bank) {
+            ctx.translate(width, height)
+            ctx.rotate(Math.PI)
+        }
+        for (let i = 0; i < 13; i++) {
+            const x = rand(i, bank + 36) * width
+            const depth = rand(i, bank + 53)
+            const peak = 30 + (90 + depth * 190) * frost
+            const lean = 22 + depth * 87
+            const span = 15 + depth * 74
+            const ice = ctx.createLinearGradient(x, 0, x + lean, peak)
+            ice.addColorStop(0, colors.ground)
+            ice.addColorStop(.79, colors.panel)
+            ice.addColorStop(1, colors.second)
+            ctx.globalAlpha = .52 + depth * .44
+            poly(ctx, [[x-span,-1],[x+span,-1],[x+lean,peak],[x+.32*lean,peak*.36]], ice)
+            ctx.globalAlpha = (.18 + .44 * depth) * (1 - frost * .66)
+            poly(ctx, [[x+span,-1],[x+lean,peak],[x+.32*lean,peak*.36]], null, colors.light)
+        }
+        ctx.restore()
+    }
+    for (let i = 0; i < 63; i++) {
+        const depth = rand(i, 57)
+        const x = (rand(i, 58) * 1120 + p * (80 + depth * 440)) % 1120 - 80
+        const y = rand(i, 60) * 520 - p * depth * 54
+        ctx.globalAlpha = (.11 + depth * .41) * (1 - frost)
+        poly(ctx, [[x,y],[x+6+depth*27,y-4-depth*9]], null, colors.light)
+    }
+    const spark = Math.sin(Math.PI * smooth(p, .51, .94))
+    ctx.globalAlpha = spark * .72
+    poly(ctx, [[450 + 27*frost,276],[474,274-9*spark],[501-24*frost,273],[474,275+8*spark]], colors.light)
+}
+
+const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno, drow}
 
 function paint(ctx, w, h, style, progress) {
     ctx.save()

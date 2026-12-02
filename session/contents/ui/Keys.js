@@ -60,6 +60,16 @@ function key(c,id,index,lit) {
         stroke(c,[[14,46],[14,17],[19,17],[19,13],[54,13]],"#e6b9ab",3)
         stroke(c,[[18,51],[55,51],[55,47],[59,47],[59,18]],"#372c35",3)
         c.fillStyle="#efb1bf";c.fillRect(19,20,4,4); ink="#fff1d8"
+    } else if(id==="drow") {
+        const rim=[[9,22],[22,9],[58,9],[64,17],[61,43],[46,55],[14,55],[8,43]]
+        const steel=c.createLinearGradient(8,9,65,56)
+        steel.addColorStop(0,lit?"#426b9b":"#294463")
+        steel.addColorStop(.52,"#182e49");steel.addColorStop(1,"#122137")
+        stroke(c,rim,"#77adc9",1.15,steel)
+        stroke(c,[[9,22],[22,9],[41,9]],"#c1e6fa",1.25)
+        stroke(c,[[15,49],[33,49],[39,55]],"#5177a4",.9)
+        for(let i=0;i<=index;i++)dot(c,47+i*4,17,1.15,lit?"#d1e8ff":"#80acdb")
+        ink="#cdeaff"
     } else if(id==="winter") {
         stroke(c,[[14,9],[58,9],[64,15],[61,52],[11,55],[9,16]],"#5c726e",1.2,lit?"#374d4a":"#192c2c")
         dot(c,16,17,1.4,"#82938e");dot(c,55,47,1.4,"#82938e")

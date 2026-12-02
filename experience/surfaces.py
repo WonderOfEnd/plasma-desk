@@ -11,6 +11,7 @@ ENGRAVINGS = {
     "night": '<path d="M3 4h18v16H3z" fill="#192634" stroke="#b8a27c"/><path d="M6 7h4v4H6zm7 0h5v4h-5zm0 6h5v4h-5z" fill="#efbf72"/>',
     "ascii": '<path d="M7 4H3v16h4m10-16h4v16h-4 M8 12l4-6 4 6-4 6z" stroke="#cbc4df" fill="none"/>',
     "yuno": '<path d="M2 16l16-10m-10 12 14-9" stroke="#c4b7c7" fill="none"/><circle cx="5" cy="6" r="1" fill="#d0e1dd"/>',
+    "drow": '<path d="m12 2 7 8-7 12-7-12z" fill="#223b62" stroke="#bce9ff"/><path d="M12 2v20M5 10h14m-12-2 9 8M2 16l2-3m16 2 2-3" stroke="#79aaf0" fill="none"/>',
 }
 
 
@@ -23,6 +24,7 @@ MARKERS = {
     "night": "M3 3h2v2H3zm5 0h2v2H8zM3 7h2v2H3z",
     "ascii": "M5 2H2v8h3m2-7 4 3-4 3",
     "yuno": "M2 8l8-4m-2 5 5-2",
+    "drow": "M7 1l4 4-4 5-4-5zM7 1v9",
 }
 
 
@@ -58,7 +60,7 @@ def frame(prefix, s, role):
             # Keep the area for the native search and password field icons clear.
             if side=="left" and role=="selected":
                 art += f'<path d="{MARKERS[s.key]}" fill="none" stroke="{accent}" stroke-width="1.5"/>'
-            if side=="top" and popup and s.key in ("tide","forest","ascii"):
+            if side=="top" and popup and s.key in ("tide","forest","ascii","drow"):
                 art += f'<path d="{MARKERS[s.key]}" transform="translate(2 1) scale(.55)" fill="none" stroke="{s.second}" opacity=".55"/>'
             if side=="topleft" and popup:
                 art += '<g transform="translate(4 2)">'+ENGRAVINGS[s.key]+'</g>'

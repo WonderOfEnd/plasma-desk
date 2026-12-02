@@ -44,7 +44,7 @@ Canvas {
         for(const point of points){
             const x=point[0],y=point[1]
             c.beginPath()
-            if(design === "ruby" || design === "fuji") {
+            if(design === "ruby" || design === "fuji" || design === "drow") {
                 c.moveTo(x,y-4);c.lineTo(x+3,y);c.lineTo(x,y+4);c.lineTo(x-3,y);c.closePath()
             } else if(design === "winter"){
                 c.moveTo(x,height);c.lineTo(x,y);c.lineTo(x-3,y+3);c.stroke()

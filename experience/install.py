@@ -110,6 +110,13 @@ def install(active_notify=False):
         if plasma is None:
             raise RuntimeError(f"{name}: missing Plasma style {base}")
         build(SHARE, name, s, icon, plasma, parent)
+        scheme = read(cfg/"kdeglobals.part", "General", "ColorScheme", "")
+        if re.fullmatch(r"[a-zA-Z0-9_-]+", scheme):
+            source = HERE.parent/"profiles"/(scheme+".colors")
+            destination = SHARE/"color-schemes"/source.name
+            if source.is_file() and not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
         bases[name] = {"icon":icon,"plasma":base}
         targets.append(name)
     if not targets:
