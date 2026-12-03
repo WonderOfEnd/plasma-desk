@@ -24,6 +24,10 @@ def logout_qml(source, style):
         ShutdownSceneState.start(action)
     }}
 
+    function holdBlack(action) {{
+        deskShutdown.holdBlack(action)
+    }}
+
     Component.onCompleted: {{
         ensureControlsExist()
         ShutdownSceneState.attach(deskShutdown)
@@ -35,6 +39,7 @@ def logout_qml(source, style):
         anchors.fill: parent
         renderColors: ({json.dumps(palette)})
         onFinished: ShutdownSceneState.complete(root)
+        onProceed: action => root[action]()
     }}''',
         '    HoverHandler {': '    HoverHandler {\n        enabled: !root.deskShuttingDown',
         '    QQC2.Action {': '    QQC2.Action {\n        enabled: !root.deskShuttingDown',
@@ -69,7 +74,7 @@ def configure_shutdown(package, stock, style):
             return False
         buttons = buttons.replace(call, f'controls.hostRoot.animatePowerAction("{action}");')
     target = package / LOGOUT
-    for file in ("ShutdownArt.js", "ShutdownScene.qml", "ShutdownState.js"):
+    for file in ("ShutdownArt.js", "ShutdownScene.qml", "ShutdownState.js", "Blackout.qml", "blackout.py"):
         atomic(target / file, (HERE / file).read_text())
     atomic(target / controls.name, buttons)
     atomic(target / source.name, root)

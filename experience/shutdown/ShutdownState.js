@@ -35,5 +35,5 @@ function complete(host) {
         return
     const action = pendingAction
     pendingAction = ""
-    host[action]()
+    host.holdBlack(action)
 }

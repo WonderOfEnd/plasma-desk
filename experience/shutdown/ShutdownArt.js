@@ -351,7 +351,7 @@ function paint(ctx, w, h, style, progress) {
     if (scene)
         scene(ctx, progress, style)
     ctx.globalAlpha = smooth(progress, .69, .97)
-    ctx.fillStyle = "#030408"
+    ctx.fillStyle = "black"
     ctx.fillRect(0, 0, width, height)
     ctx.restore()
 }
