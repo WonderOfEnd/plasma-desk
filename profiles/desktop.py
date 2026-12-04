@@ -10,7 +10,7 @@ POWER = 'local.desk.session'
 GPU = 'local.desk.gpumonitor'
 DESIGNS = {'ASCII Crystal':'ascii','Furina':'furina','Mount Fuji':'fuji','Night of Russia':'night',
            'Ruby Eyes':'ruby','Sakura Oasis':'sakura','Winter Forest':'winter','Yuno':'yuno',
-           'Drow Ranger':'drow','Miku Monitoring':'miku'}
+           'Drow Ranger':'drow','Miku Monitoring':'miku','Frieren':'frieren','Dark Fantasy':'darkfantasy'}
 # left/right instrument bank, top plate, dial, weather, audio, session controls
 POSITIONS = {
     'ascii':  ('left',(405,50),(1568,64),(1512,336),(1464,784),(1552,608)),
@@ -29,6 +29,20 @@ MIKU_LAYOUT = {
     'cpu': (1536,64,336,144), 'ram': (1536,224,336,128), 'gpu': (1536,368,336,240),
     'actions': (1536,864,336,80),
 }
+FANTASY_LAYOUTS = {
+    'frieren': {
+        'time': (54,70,308,105), 'date': (54,184,308,84), 'dial': (114,294,188,188),
+        'weather': (54,522,308,198), 'audio': (1476,802,386,144),
+        'cpu': (1566,70,296,141), 'ram': (1566,229,296,115), 'gpu': (1566,363,296,226),
+        'actions': (65,831,286,80),
+    },
+    'darkfantasy': {
+        'time': (44,64,348,104), 'date': (44,180,348,82), 'dial': (1653,657,196,196),
+        'weather': (44,447,344,211), 'audio': (44,780,406,156),
+        'cpu': (1548,64,328,148), 'ram': (1548,230,328,128), 'gpu': (1548,376,328,241),
+        'actions': (1595,882,281,84),
+    },
+}
 # CPU and memory faces, main/accent/dim colors, audio shape, text gauge alphabet
 STYLES = {
     'ascii': ('colorgrid','textonly','#b5b3cb','#cbc7e1','#9294ab','matrix','#','.','·'),
@@ -41,6 +55,8 @@ STYLES = {
     'yuno':  ('textonly','linechart','#c0dfdf','#efbfc9','#9daebf','water','━','─','·'),
     'drow':  ('horizontalbars','colorgrid','#81c9ff','#c6d9ff','#7a9ac5','icicles','▰','▱','╱'),
     'miku':  ('linechart','horizontalbars','#9cdee8','#e0a9d2','#8396b2','signal','━','·','·'),
+    'frieren': ('linechart','textonly','#d2e0d9','#a8c8b7','#9babaa','silverline','━','·','·'),
+    'darkfantasy': ('barchart','horizontalbars','#d2ae7d','#e4c8a4','#9d8b7b','bronze','▰','▱','─'),
 }
 # Layout, bars, radius, sweep, rotation, stroke, spacing, minimum, amplitude, blocks
 AUDIO = {
@@ -50,6 +66,8 @@ AUDIO = {
     'needle':(0,96,143,168,96,2,1,4,35,0),'water':(1,78,0,360,0,2,3,2,42,0),
     'icicles':(1,66,0,360,0,2,3,2,49,0),
     'signal':(1,68,0,360,0,2,3,2,33,1),
+    'silverline':(1,78,0,360,0,2,3,2,32,0),
+    'bronze':(1,43,0,360,0,5,4,3,53,1),
 }
 
 
@@ -100,7 +118,7 @@ def transform(text, name):
         if analyzed and role == 'gpu':
             update(k,plugin=GPU)
             general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c','drow':'#e1101e32',
-                                   'miku':'#eb151a29'}.get(design,''))
+                                   'miku':'#eb151a29','frieren':'#e6263034','darkfantasy':'#f0231d1b'}.get(design,''))
         if analyzed and role == 'actions' and styled:
             update(k,plugin=POWER)
             general(k,design=design)
@@ -129,6 +147,8 @@ def transform(text, name):
     cpu,ram,ink,accent,dim,shape,full,empty,separator=STYLES[design]
     if design == 'miku':
         layout = MIKU_LAYOUT
+    elif design in FANTASY_LAYOUTS:
+        layout = FANTASY_LAYOUTS[design]
     else:
         bank, date,dial,weather,audio,actions=POSITIONS[design]
         x=28 if bank=='left' else 1572
@@ -151,10 +171,10 @@ def transform(text, name):
             separatorChar=separator,separatorWidth=24,barWidth=10)
     keys='layout bars radius span startAngle thickness spacing minLength maxLength element'.split()
     general(roles['audio'],**dict(zip(keys,AUDIO[shape])),color=ink,colorHigh=accent,
-            rounded=str(design in {'yuno','furina','fuji'}).lower(),playerColorAccent=accent,
+            rounded=str(design in {'yuno','furina','fuji','frieren'}).lower(),playerColorAccent=accent,
             playerColorFg=ink,playerColorDim=dim,playerColumns=29,playerFontSize=9,
             blockSize=3,blockGap=2,mirror=str(design in {'sakura','yuno','ascii'}).lower())
-    if design == 'miku':
+    if design in {'miku','frieren','darkfantasy'}:
         general(roles['audio'], playerShow='true')
     for key in ('ItemGeometriesHorizontal','ItemGeometries-1920x1080'):
         existing=re.search('^'+key+'=(.*)$',sections[main],re.M)

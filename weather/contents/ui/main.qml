@@ -23,7 +23,8 @@ PlasmoidItem {
         glass:["#e4e8ef","#192027"], night:["#ffc568","#14253a"], fuji:["#e5c1ff","#33274c"],
         sakura:["#ffd1c6","#443842"], winter:["#c0d2ca","#1b292b"], furina:["#b7eef6","#173a54"],
         yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#c6c4d8","#222330"],
-        drow:["#c4e7ff","#13243b"], miku:["#cbeaf2","#151b29"]
+        drow:["#c4e7ff","#13243b"], miku:["#cbeaf2","#151b29"],
+        frieren:["#e6f0eb","#263439"], darkfantasy:["#f0d7b6","#251e19"]
     })[design] || ["#f0f1f4","#253042"]
     readonly property string iconName: {
         const s = String(report.condition || "").toLowerCase()
@@ -68,16 +69,26 @@ PlasmoidItem {
         Layout.preferredHeight: 188
         Layout.minimumWidth: 204
         Layout.minimumHeight: 166
-        radius: root.design === "sakura" || root.design === "ascii" ? 0 : root.design === "yuno" ? 24 : 8
+        radius: ["sakura","ascii","darkfantasy"].includes(root.design) ? 0 : root.design === "yuno" ? 24 : 8
         color: "transparent"
         readonly property color ink: root.colors[0]
         readonly property color paper: root.colors[1]
         Rectangle {
             anchors.fill: parent; radius: parent.radius; color: card.paper
             visible: root.design !== "drow" && root.design !== "miku"
-            opacity: root.design === "winter" ? .94 : .82
-            border.width: root.design === "furina" || root.design === "ascii" ? 1 : 0
-            border.color: card.ink
+            opacity: ["winter","darkfantasy"].includes(root.design) ? .94 : .82
+            border.width: ["furina","ascii","frieren","darkfantasy"].includes(root.design) ? 1 : 0
+            border.color: ({frieren:"#95aaa5", darkfantasy:"#a68463"})[root.design] || card.ink
+            Rectangle {
+                visible: root.design === "frieren"
+                anchors.top: parent.top; anchors.left: parent.left; anchors.leftMargin: 13
+                width: parent.width * .38; height: 2; color: "#d2e4dc"
+            }
+            Rectangle {
+                visible: root.design === "darkfantasy"
+                anchors.fill: parent; anchors.margins: 4; color: "transparent"
+                border.color: "#694e39"
+            }
         }
         Rectangle {
             anchors.fill: parent
@@ -122,14 +133,14 @@ PlasmoidItem {
                 K.Icon { source: root.iconName; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             }
             RowLayout {
-                PC.Label { text: root.temperature; color: card.ink; font.pixelSize: Math.max(26,Math.min(40,card.height*.2)); font.family: ["ascii","night","sakura","miku"].includes(root.design) ? "monospace" : "sans-serif" }
+                PC.Label { text: root.temperature; color: card.ink; font.pixelSize: Math.max(26,Math.min(40,card.height*.2)); font.family: ["ascii","night","sakura","miku"].includes(root.design) ? "monospace" : root.design === "darkfantasy" ? "serif" : "sans-serif" }
                 PC.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.statusText; color: card.ink; font.pixelSize: 13 }
             }
             ForecastStrip {
                 visible: card.height >= 174 && root.hasData
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 23 : 0
-                Layout.fillHeight: ["glass","miku"].includes(root.design) && visible
+                Layout.fillHeight: ["miku","darkfantasy"].includes(root.design) && visible
                 days: root.report.days || []
                 design: root.design
                 ink: card.ink
@@ -151,7 +162,7 @@ PlasmoidItem {
                     }
                 }
             }
-            Item { visible: !["glass","miku"].includes(root.design) || !root.hasData; Layout.fillHeight: true }
+            Item { visible: !["miku","darkfantasy"].includes(root.design) || !root.hasData; Layout.fillHeight: true }
             RowLayout {
                 Layout.fillWidth: true
                 PC.Label { text: "День / ночь"; color: card.ink; opacity: .72; font.pixelSize: 11; Layout.fillWidth: true }

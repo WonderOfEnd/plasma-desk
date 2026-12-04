@@ -242,7 +242,49 @@ function miku(ctx, f) {
     }
 }
 
-const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, drow, miku, plain}
+function frieren(ctx, f) {
+    const {width, height, progress} = f
+    const edge = width * (progress * 1.4 - .2)
+    const alpha = Math.sin(progress * Math.PI)
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(edge + width * .18, 0)
+    ctx.bezierCurveTo(edge + width * .11, height * .38, edge - width * .19, height * .58, edge - width * .17, height)
+    ctx.lineTo(0, height); ctx.closePath(); ctx.fillStyle = f.shade; ctx.fill()
+    ctx.beginPath(); ctx.moveTo(edge + width * .18, 0)
+    ctx.bezierCurveTo(edge + width * .11, height * .38, edge - width * .19, height * .58, edge - width * .17, height)
+    ctx.lineWidth = Math.max(1, width * .0011); ctx.strokeStyle = tint(f.light, .48 * alpha); ctx.stroke()
+    ctx.fillStyle = tint(f.secondary, .76 * alpha)
+    for (let i = 0; i < 13; i++) {
+        const x = edge + width * (.16 - i * .027 + .018 * Math.sin(i * 9))
+        const y = height * ((i + .4) / 13)
+        const r = i % 4 === 0 ? 2.4 : 1.35
+        ctx.fillRect(x - r, y - .5, r * 2, 1)
+        if (i % 4 === 0) ctx.fillRect(x - .5, y - r, 1, r * 2)
+    }
+}
+
+function darkfantasy(ctx, f) {
+    const {width, height, progress} = f
+    const reach = width * (.62 * progress - .034)
+    const bevel = width * (.08 + .02 * progress)
+    for (const right of [false, true]) {
+        ctx.save()
+        if (right) { ctx.translate(width, 0); ctx.scale(-1, 1) }
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(reach - bevel, 0)
+        ctx.lineTo(reach, height * .21); ctx.lineTo(reach, height * .78)
+        ctx.lineTo(reach - bevel, height); ctx.lineTo(0, height); ctx.closePath()
+        ctx.fillStyle = veil(ctx, width, height, f.panel, f.panel, f.secondary); ctx.fill()
+        ctx.beginPath(); ctx.moveTo(reach - bevel, 0); ctx.lineTo(reach, height * .21)
+        ctx.lineTo(reach, height * .78); ctx.lineTo(reach - bevel, height)
+        ctx.lineWidth = Math.max(2, width * .0018); ctx.strokeStyle = tint(f.light, .52); ctx.stroke()
+        ctx.fillStyle = tint(f.secondary, .73)
+        for (const at of [.27, .38, .63, .74]) {
+            ctx.beginPath(); ctx.arc(reach - width * .014, height * at, 2.6, 0, Math.PI * 2); ctx.fill()
+        }
+        ctx.restore()
+    }
+}
+
+const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, drow, miku, frieren, darkfantasy, plain}
 
 function paint(ctx, width, height, view) {
     ctx.clearRect(0,0,width,height)

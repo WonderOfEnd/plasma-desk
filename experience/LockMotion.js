@@ -393,7 +393,36 @@ function miku(ctx, frame) {
     glow(ctx, frame.width * .66, y, frame.width * .27, frame.height * .20, frame.accent, .19)
 }
 
-const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno, drow, miku}
+function frieren(ctx, frame) {
+    const {width, height, unit, phase} = frame
+    const reach = smooth(.02, .87, phase)
+    wash(ctx, frame, height * (.72 - .15 * reach), -.13, height * .11, frame.accent, .20)
+    glow(ctx, frame.x, frame.y, width * .24, height * .19, frame.secondary, .28)
+    for (let i = 0; i < 29; i++) {
+        const x = width * wrap(sample(i, 2) + .080 * phase)
+        const y = height * (.08 + .81 * wrap(sample(i, 3) - .042 * phase))
+        const glint = .24 + .59 * Math.abs(Math.sin(phase * 5 + i * .73))
+        dot(ctx, x, y, (1.3 + sample(i, 5) * 1.5) * unit, frame.accent, glint)
+        if (i % 7 === 0) {
+            streak(ctx, x - 5 * unit, y, 10 * unit, 0, unit, frame.accent, glint)
+            streak(ctx, x, y - 5 * unit, 0, 10 * unit, unit, frame.accent, glint)
+        }
+    }
+}
+
+function darkfantasy(ctx, frame) {
+    const {width, height, unit, phase} = frame
+    const swell = smooth(.02, .78, phase)
+    glow(ctx, width * .29, height * (.24 + .22 * swell), width * .52, height * .62, frame.accent, .34)
+    wash(ctx, frame, height * .57, .41, height * .115, frame.accent, .14 + .08 * swell)
+    for (let i = 0; i < 37; i++) {
+        const x = width * wrap(sample(i, 11) + .019 * phase)
+        const y = height * wrap(sample(i, 4) + phase * (.23 + .20 * sample(i, 3)))
+        streak(ctx, x, y, -9 * unit, 24 * unit, .9 * unit, frame.accent, .16 + .31 * sample(i, 6))
+    }
+}
+
+const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno, drow, miku, frieren, darkfantasy}
 
 function paint(ctx, scene, width, height) {
     ctx.clearRect(0, 0, width, height)

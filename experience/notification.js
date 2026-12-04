@@ -10,6 +10,8 @@ const arrivals = {
     yuno:   [0, 3, 1, 1, 285],
     drow:   [26, -8, .97, .86, 206],
     miku:   [12, 0, .98, .71, 162],
+    frieren:[-9, 17, .99, .98, 248],
+    darkfantasy:[0, -21, .94, .84, 204],
 };
 effects.windowAdded.connect(w => {
     if (!(w.notification || w.criticalNotification) || effects.hasActiveFullScreenEffect)

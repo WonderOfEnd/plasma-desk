@@ -21,7 +21,11 @@ const palettes = {
     drow:   [["#1a2c46", .09, "#c8ddfd", .30], ["#172736", .06, "#d9efff", .27],
              ["#2f2651", .14, "#aaa7eb", .31], ["#07131f", .23, "#77b7ff", .25]],
     miku:   [["#263348", .08, "#c1d9e8", .20], ["#162b36", .05, "#a4e7e1", .15],
-             ["#332335", .10, "#d9a1ca", .23], ["#0d1124", .17, "#7dbece", .13]]
+             ["#332335", .10, "#d9a1ca", .23], ["#0d1124", .17, "#7dbece", .13]],
+    frieren:[["#31393a", .055, "#dcd5c9", .18], ["#283d3b", .035, "#dbe9df", .13],
+             ["#3b3442", .105, "#d6b8bf", .15], ["#182532", .20, "#a0c1ce", .13]],
+    darkfantasy: [["#2b2b21", .06, "#d4c195", .16], ["#342c20", .035, "#e0c3a2", .11],
+                  ["#3c2921", .12, "#d4a47f", .18], ["#141c22", .21, "#a2b7c3", .13]]
 }
 
 function periodAt(date) {
@@ -205,7 +209,21 @@ function miku(ctx, width, height, period, color) {
     stripe(ctx, width, height * (level + .044), height * .005, color, .08, 0)
 }
 
-const accents = {forest, tide: waters, oasis, fuji, night: apartment, glass, ascii: crystal, yuno, drow, miku}
+function frieren(ctx, width, height, period, color) {
+    const level = [.28, .44, .68, .15][period]
+    stripe(ctx, width, height * level, height * .08, color, .13, -.09)
+    if (period === 3)
+        stars(ctx, width, height, .14, color, 9)
+}
+
+function darkfantasy(ctx, width, height, period, color) {
+    glow(ctx, width * .30, height * .63, width * .61, height * .39, color, .10)
+    if (period !== 1)
+        stripe(ctx, width, height * [.27,.26,.61,.77][period], height * .16, color, .12, .24)
+}
+
+const accents = {forest, tide: waters, oasis, fuji, night: apartment, glass, ascii: crystal,
+                 yuno, drow, miku, frieren, darkfantasy}
 
 function paint(ctx, width, height, design, period) {
     ctx.clearRect(0, 0, width, height)

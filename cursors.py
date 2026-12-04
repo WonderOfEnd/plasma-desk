@@ -11,7 +11,9 @@ BASE = "breeze_cursors"
 PALETTES = {
     "ASCII Crystal": ("c9baef", "8e86c5"),
     "BlackGlass": ("e0e5e9", "98a8b7"),
+    "Dark Fantasy": ("f0d7b1", "bc8a62"),
     "Drow Ranger": ("a8dcff", "538bc7"),
+    "Frieren": ("e2efe9", "8cb3a8"),
     "Furina": ("9be9ef", "749adf"),
     "Miku Monitoring": ("8be4dd", "d88cbd"),
     "Mount Fuji": ("f1c0cc", "b390ca"),

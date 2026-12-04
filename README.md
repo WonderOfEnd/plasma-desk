@@ -199,6 +199,8 @@ Two optional Plasma widgets are included. **Desk Timepieces** offers illustrated
 
 The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a separate copy of an existing layout. The illustrated profiles expect the original desktop widget set (including PlainTop and PlainSpectrum). Installing desk alone leaves your layout under your control.
 
+Run `python3 profiles/install_fantasy.py WALLPAPERS` to create the **Frieren** and **Dark Fantasy** profiles from an existing **Miku Monitoring** snapshot. Supply `frieren/frieren-workshop.mp4` and `frieren/companion-frieren-pass.png` under `WALLPAPERS`, along with `dark-fantasy/dark-fantasy-workshop.mp4` and `dark-fantasy/companion-dark-fantasy-arch.png`. The primary desktop uses the Smart Video Wallpaper Reborn plugin and the companion image also serves as the lock-screen background. If you already have the profiles, `python3 experience/install.py --theme Frieren --theme 'Dark Fantasy'` refreshes their appearance.
+
 ![Eight illustrated clock designs](docs/timepieces.png)
 
 Session controls follow the desktop design and use KDE’s confirmation dialog for shutdown and restart. Charts marked Desk highlight sustained load after eight seconds: memory at 85/95% and CPU/GPU at 90/98%. The indicator clears after five seconds below the release threshold, four percentage points below the trigger. The GPU variant uses the installed PlainTop package and retains its settings and sensor details.

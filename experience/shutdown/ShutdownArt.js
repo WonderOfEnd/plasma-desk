@@ -373,7 +373,57 @@ function miku(ctx, p, colors) {
     ctx.fillRect(480 - signal * 86, 269, signal * 172, 2)
 }
 
-const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno, drow, miku}
+function frieren(ctx, p, colors) {
+    const rise = smooth(p, 0, .22)
+    const fall = smooth(p, .42, .94)
+    const radius = 68 + rise * 31 + 68 * fall
+    glow(ctx, 480, 266, 175 + fall * 60, colors.second, .19 * rise * (1 - fall))
+    ctx.save(); ctx.translate(480, 266); ctx.rotate(-.43 + p * .55)
+    ctx.globalAlpha = rise * (1 - fall); ctx.lineWidth = 1.3
+    disk(ctx, 0, 0, radius, radius * .53, colors.light, true)
+    disk(ctx, 0, 0, radius * 1.17, radius * .70, colors.second, true)
+    poly(ctx, [[0,-26],[4,-5],[26,0],[4,5],[0,26],[-4,5],[-26,0],[-4,-5]], colors.light)
+    ctx.restore()
+    ctx.fillStyle = colors.light
+    for (let i = 0; i < 34; i++) {
+        const angle = tau * rand(i, 2)
+        const spread = 24 + rand(i, 3) * radius * (1.45 + fall * 2.9)
+        ctx.globalAlpha = (.18 + .62 * rand(i, 5)) * rise * (1 - fall)
+        const size = i % 5 === 0 ? 2 : 1
+        ctx.fillRect(480 + spread * Math.cos(angle), 266 + spread * .68 * Math.sin(angle), size, size)
+    }
+    ctx.globalAlpha = 1
+}
+
+function darkfantasy(ctx, p, colors) {
+    const strike = smooth(p, .08, .74)
+    const dim = smooth(p, .60, .98)
+    const center = 480
+    glow(ctx, center, 268, 220, colors.light, .20 * (1 - dim))
+    for (const sign of [-1, 1]) {
+        ctx.save(); ctx.translate(center, 0); ctx.scale(sign, 1)
+        const edge = 560 - 555 * strike
+        const bevel = 61
+        const metal = ctx.createLinearGradient(edge, 0, edge + 250, 360)
+        metal.addColorStop(0, "#483427"); metal.addColorStop(.24, "#281f1b"); metal.addColorStop(1, "#171618")
+        poly(ctx, [[edge+bevel,0],[560,0],[560,540],[edge+bevel,540],[edge,419],[edge,134]], metal)
+        ctx.lineWidth = 2
+        poly(ctx, [[edge+bevel,0],[edge,134],[edge,419],[edge+bevel,540]], null, colors.second)
+        for (const y of [146,174,382,410]) disk(ctx, edge+12, y, 2, 2, colors.light)
+        ctx.restore()
+    }
+    if (p > .51) {
+        const glowup = Math.sin(Math.PI * smooth(p, .51, .93))
+        ctx.globalAlpha = .63 * glowup
+        poly(ctx, [[center-23,239],[center+23,239],[center+20,275],[center,297],[center-20,275],[center-23,239]],
+             "#211b18", colors.light)
+        poly(ctx, [[center,251],[center,279]], null, colors.light)
+        poly(ctx, [[center-9,261],[center+9,261]], null, colors.light)
+        ctx.globalAlpha = 1
+    }
+}
+
+const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno, drow, miku, frieren, darkfantasy}
 
 function paint(ctx, w, h, style, progress) {
     ctx.save()

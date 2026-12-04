@@ -83,7 +83,7 @@ def prompt_hook():
     return "\n".join(lines)
 
 
-def install(active_notify=False):
+def install(active_notify=False, theme_names=None):
     current = (ROOT/".current").read_text().strip() if (ROOT/".current").exists() else ""
     sources = [SHARE] + [Path(p) for p in os.getenv("XDG_DATA_DIRS","/usr/local/share:/usr/share").split(":") if p]
     assets_base = STATE/"bases.json"
@@ -94,6 +94,8 @@ def install(active_notify=False):
     system_shell = next(p/SHELL for p in sources if p != SHARE and (p/SHELL/"contents/lockscreen/LockScreen.qml").exists())
     targets = []
     for name, s in STYLES.items():
+        if theme_names is not None and name not in theme_names:
+            continue
         theme = ROOT/name
         group = theme/"desk-group.txt"
         cfg = theme/"config"
@@ -166,8 +168,9 @@ def install(active_notify=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--notify",action="store_true",help="refresh the active KDE desktop")
+    parser.add_argument("--theme", action="append", choices=STYLES, help="install only the named theme; repeatable")
     args = parser.parse_args()
     if ROOT.is_dir():
         with (ROOT/".lock").open("a") as lock:
             fcntl.flock(lock,fcntl.LOCK_EX)
-            install(args.notify)
+            install(args.notify, args.theme)

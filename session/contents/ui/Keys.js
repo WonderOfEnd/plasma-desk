@@ -28,7 +28,21 @@ function drawGlyph(c,index,color) {
 }
 function key(c,id,index,lit) {
     let ink
-    if(id==="furina") {
+    if(id==="frieren") {
+        const stone=[[13,32],[25,12],[47,12],[59,32],[47,52],[25,52]]
+        const sheen=c.createLinearGradient(12,12,56,52)
+        sheen.addColorStop(0,lit?"#54736f":"#3b5055");sheen.addColorStop(1,"#1f2c31")
+        stroke(c,stone,lit?"#cbe4d9":"#829c9c",1.15,sheen)
+        stroke(c,[[16,32],[27,15],[44,15]],"#dce9e3",.9)
+        dot(c,36,49,1.35,"#a9c5b8");ink="#e6eeeb"
+    } else if(id==="darkfantasy") {
+        const shield=[[14,13],[58,13],[56,41],[48,50],[36,56],[24,50],[16,41]]
+        const bronze=c.createLinearGradient(15,13,53,52)
+        bronze.addColorStop(0,lit?"#725541":"#4f3c30");bronze.addColorStop(1,"#211c19")
+        stroke(c,shield,lit?"#e2b787":"#a3805f",1.2,bronze)
+        stroke(c,[[17,16],[55,16]],"#bd9b73",.8)
+        dot(c,20,20,1.3,"#c39d72");dot(c,52,20,1.3,"#c39d72");ink="#ead3b3"
+    } else if(id==="furina") {
         const water=c.createLinearGradient(0,6,0,59)
         water.addColorStop(0,"#98dfec"); water.addColorStop(.48,lit?"#377fa3":"#2a597d"); water.addColorStop(1,"#122e54")
         c.beginPath(); c.moveTo(36,3); c.bezierCurveTo(36,13,13,24,13,39)

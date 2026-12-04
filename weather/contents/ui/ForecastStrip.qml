@@ -35,7 +35,7 @@ Canvas {
         c.beginPath(); c.moveTo(points[0][0],points[0][1])
         for(let i=1;i<points.length;i++) {
             const a=points[i-1], b=points[i]
-            if (design === "yuno" || design === "furina") {
+            if (["yuno","furina","frieren"].includes(design)) {
                 const mid=(a[0]+b[0])/2
                 c.bezierCurveTo(mid,a[1],mid,b[1],b[0],b[1])
             } else if (design === "miku") {
@@ -47,7 +47,7 @@ Canvas {
         for(const point of points){
             const x=point[0],y=point[1]
             c.beginPath()
-            if(design === "ruby" || design === "fuji" || design === "drow") {
+            if(["ruby","fuji","drow","darkfantasy"].includes(design)) {
                 c.moveTo(x,y-4);c.lineTo(x+3,y);c.lineTo(x,y+4);c.lineTo(x-3,y);c.closePath()
             } else if(design === "winter"){
                 c.moveTo(x,height);c.lineTo(x,y);c.lineTo(x-3,y+3);c.stroke()

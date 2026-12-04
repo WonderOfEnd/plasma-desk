@@ -50,4 +50,10 @@ STYLES = {
     "Miku Monitoring": Style("miku", "#101520", "#212b3b", "#e1edf4", "#8cdae3", "#d99ac8", 6, 148, .974, 740,
         r"◉  \w  ›", "M12 27q12-14 24 0-12 14-24 0z M24 22v10 M19 27h10",
         '<path d="M0 3h7m3 0h6M2 7h3m4 0h7" stroke-width="1.2"/>'),
+    "Frieren": Style("frieren", "#171e23", "#29363b", "#edf1ee", "#cbdad7", "#90b49f", 12, 208, .985, 587,
+        r"✧  \w  ›", "M25 14q-1 10-10 14 9 2 10 11 2-9 10-11-8-4-10-14z M12 30q-5-7 0-13 M35 35q4-3 5-9",
+        '<path d="M2 6l3-3 3 3-3 3z M12 5h3" stroke-width=".9"/>'),
+    "Dark Fantasy": Style("darkfantasy", "#1c1917", "#352b24", "#f2e6d6", "#dcb68a", "#ac745b", 3, 174, .96, 294,
+        r"◇  \w  ›", "M14 18h20v10q0 7-10 12-10-5-10-12z M18 25h12m-6-4v12 M12 16l2 2m20 0 2-2",
+        '<path d="M2 2h3v3H2z M10 5h3v3h-3z M7 1v8" stroke-width=".8"/>'),
 }

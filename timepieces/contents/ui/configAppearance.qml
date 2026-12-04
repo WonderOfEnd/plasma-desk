@@ -8,8 +8,8 @@ K.FormLayout {
     property string cfg_display
     Controls.ComboBox {
         K.FormData.label: i18n("Design")
-        readonly property var ids: ["ascii","drow","furina","miku","fuji","night","ruby","sakura","winter","yuno"]
-        model: ["ASCII Crystal","Drow Ranger","Furina","Miku Monitoring","Mount Fuji","Night of Russia","Ruby Eyes","Sakura Oasis","Winter Forest","Yuno"]
+        readonly property var ids: ["ascii","darkfantasy","drow","frieren","furina","miku","fuji","night","ruby","sakura","winter","yuno"]
+        model: ["ASCII Crystal","Dark Fantasy","Drow Ranger","Frieren","Furina","Miku Monitoring","Mount Fuji","Night of Russia","Ruby Eyes","Sakura Oasis","Winter Forest","Yuno"]
         currentIndex: ids.indexOf(page.cfg_design)
         onActivated: page.cfg_design = ids[currentIndex]
     }

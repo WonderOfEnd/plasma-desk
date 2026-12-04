@@ -12,7 +12,9 @@ const palettes = {
     ruby: ["#28101e","#d93c56","#ffa496","#fff0df"],
     ascii: ["#191a26","#aaa8c0","#cdc9df","#dedde8"],
     drow: ["#0f2036","#719acc","#a9ddff","#e2efff"],
-    miku: ["#111724","#586d84","#9cdee8","#deeff5"]
+    miku: ["#111724","#586d84","#9cdee8","#deeff5"],
+    frieren: ["#283336","#829695","#b8d3c3","#f0f3f1"],
+    darkfantasy: ["#231e1a","#8b6b51","#d5a779","#f1e0c9"]
 }
 function rect(c,x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
 function path(c,points,color,weight,fill) {
@@ -70,6 +72,29 @@ function waves(c,x,y,w,p,phase) {
     }
 }
 function dial(c,id,d,p) {
+    if(id==="frieren") {
+        circle(c,120,120,93,"rgba(34,49,56,.88)",true)
+        circle(c,120,120,93,p[1],false,1)
+        const orbit=c.createLinearGradient(51,39,193,194)
+        orbit.addColorStop(0,p[3]); orbit.addColorStop(.63,p[2]); orbit.addColorStop(1,"#3e5457")
+        c.beginPath(); c.arc(120,120,101,-2.62,1.8); c.lineWidth=1.6; c.strokeStyle=orbit; c.stroke()
+        for(let i=0;i<12;i++){
+            const q=polar(120,120,80,i/12)
+            if(i%3) circle(c,q[0],q[1],1.6,p[1],true)
+            else star(c,q[0],q[1],4,p[3])
+        }
+        hands(c,d,p); return
+    }
+    if(id==="darkfantasy") {
+        const outline=[[120,13],[192,38],[215,75],[208,162],[186,194],[120,223],[54,194],[32,162],[25,75],[48,38],[120,13]]
+        const metal=c.createLinearGradient(39,30,179,211)
+        metal.addColorStop(0,"#665642");metal.addColorStop(.42,p[0]);metal.addColorStop(1,"#161516")
+        path(c,outline,metal,0,true);path(c,outline,p[1],1.5)
+        circle(c,120,120,78,"#211d1a",true);circle(c,120,120,80,p[2],false,1)
+        for(let i=0;i<12;i++) path(c,[polar(120,120,73,i/12),polar(120,120,i%3?68:62,i/12)],i%3?p[1]:p[2],i%3?1:2)
+        for(const [x,y] of outline.slice(0,-1).filter((_,i)=>i%2===0)) circle(c,x+(120-x)*.12,y+(120-y)*.12,2,p[2],true)
+        hands(c,d,p); return
+    }
     const minute=d.getMinutes()/60, hour=(d.getHours()%12+minute)/12
     if(id==="miku"){
         const lens=c.createRadialGradient(99,96,12,120,120,103)
@@ -192,7 +217,26 @@ function plate(c,id,date,p,isDate,locale) {
     const weekday=locale.toString(date,"dddd"), day=locale.toString(date,"d MMMM")
     const time=Qt.formatTime(date,"HH:mm")
     let x=180, y=53, color=p[3], font="sans-serif", align="center"
-    if(id==="night"){
+    if(id==="frieren"){
+        const shade=c.createLinearGradient(20,35,349,87)
+        shade.addColorStop(0,"rgba(30,42,47,.95)")
+        shade.addColorStop(.75,"rgba(42,55,59,.84)")
+        shade.addColorStop(1,"rgba(41,55,58,.68)")
+        const outline=[[10,30],[28,14],[346,14],[346,74],[329,89],[10,89],[10,30]]
+        path(c,outline,shade,0,true);path(c,outline,p[1],.85)
+        path(c,[[11,30],[29,14],[159,14]],p[3],1.2)
+        path(c,[[246,67],[281,63],[317,39]],p[1],.8)
+        star(c,281,63,2.1,p[2]);star(c,317,39,5,p[3])
+        x=34;align="left";font="sans-serif"
+    }else if(id==="darkfantasy"){
+        const panel=c.createLinearGradient(12,13,340,88)
+        panel.addColorStop(0,"#46382b");panel.addColorStop(.43,"#27211b");panel.addColorStop(1,"#1a1817")
+        const outline=[[11,24],[24,12],[335,12],[349,24],[349,76],[336,88],[24,88],[11,77],[11,24]]
+        path(c,outline,panel,0,true);path(c,outline,p[1],1.3)
+        path(c,[[25,16],[335,16]],p[2],.8);path(c,[[26,84],[334,84]],p[1],.8)
+        for(const pos of [32,328])for(const yy of [26,74])circle(c,pos,yy,2.1,p[1],true)
+        star(c,68,51,3,p[2]);star(c,292,51,3,p[2]);font="serif"
+    }else if(id==="night"){
         rect(c,12,12,336,80,"#16283c");rect(c,12,13,336,2,p[1])
         for(let i=0;i<9;i++) rect(c,24+i*6,31,3,40,i%3===0?p[2]:"#496079")
         if(!isDate){matrix(c,time,104,26,10,p[2],"#2e4151");return}

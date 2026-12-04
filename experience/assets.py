@@ -56,6 +56,8 @@ def icons(directory, name, base, s):
         "yuno":"M4 17q0-3 5-3h11l5 4h15q4 0 4 4l-1 13q0 5-5 5H9q-5 0-5-5z",
         "drow":"M4 17l5-4h10l6 5h19l-3 17-5 6H8l-4-7z",
         "miku":"M4 15h15l4 4h21v17l-5 5H8l-4-4z",
+        "frieren":"M4 17l5-5h12l4 5h19v18l-6 6H8l-4-4z",
+        "darkfantasy":"M4 19l5-6h11l5 4h19l-4 20-5 4H12l-5-4z",
     }[s.key]
     for kind, mark in marks.items():
         front = "M3 23h42l-4 16H7z" if kind == "folder-open" else outline
@@ -138,7 +140,7 @@ def sound_pack(directory, name, s):
     shapes = {"glass": (.19, 2.74, .28), "tide": (.25, 2.01, .24), "oasis": (.12, 3, .20),
               "fuji": (.32, 3.52, .28), "night": (.23, 2.68, .32), "forest": (.15, 1.50, .20),
               "ascii": (.09, 3, .13), "yuno": (.29, 2, .09), "drow": (.24, 2.43, .23),
-              "miku": (.18, 2.003, .17)}
+              "miku": (.18, 2.003, .17), "frieren": (.31, 2.66, .18), "darkfantasy": (.24, 1.49, .24)}
     decay, overtone, strength = shapes[s.key]
     rate = 24000
     for event, notes in events.items():
@@ -163,6 +165,8 @@ def sound_pack(directory, name, s):
                     tone += .14*math.sin(5*a)
                 if s.key == "drow":
                     tone += .14 * math.sin(3.76*a) * math.exp(-17*t)
+                if s.key == "darkfantasy":
+                    tone += .18 * math.sin(4.16*a) * math.exp(-20*t) + .13 * rng.uniform(-1,1) * math.exp(-49*t)
                 samples[offset+j] += env * tone * (.082 if click else .14)
         path = directory / "stereo" / (event + ".wav")
         path.parent.mkdir(parents=True, exist_ok=True)

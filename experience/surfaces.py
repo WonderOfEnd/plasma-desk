@@ -13,6 +13,8 @@ ENGRAVINGS = {
     "yuno": '<path d="M2 16l16-10m-10 12 14-9" stroke="#c4b7c7" fill="none"/><circle cx="5" cy="6" r="1" fill="#d0e1dd"/>',
     "drow": '<path d="m12 2 7 8-7 12-7-12z" fill="#223b62" stroke="#bce9ff"/><path d="M12 2v20M5 10h14m-12-2 9 8M2 16l2-3m16 2 2-3" stroke="#79aaf0" fill="none"/>',
     "miku": '<path d="M2 6h20v13H2z" fill="#141c2b" stroke="#75aebf"/><path d="M5 13q7-7 14 0-7 7-14 0z" fill="none" stroke="#8cdae3"/><circle cx="12" cy="13" r="2" fill="#d99ac8"/>',
+    "frieren": '<path d="M12 3q0 7 8 9-8 2-8 9-2-7-8-9 6-2 8-9z" fill="#e2e8e8"/><path d="M6 4Q0 9 2 15m16 5q6-5 4-11" fill="none" stroke="#91b2a1"/>',
+    "darkfantasy": '<path d="M4 4h16v8q0 6-8 10-8-4-8-10z" fill="#3b2b21" stroke="#dcb68a"/><path d="M8 11h8m-4-4v9" stroke="#e7c395"/><circle cx="7" cy="7" r="1" fill="#a27c55"/><circle cx="17" cy="7" r="1" fill="#a27c55"/>',
 }
 
 
@@ -27,6 +29,8 @@ MARKERS = {
     "yuno": "M2 8l8-4m-2 5 5-2",
     "drow": "M7 1l4 4-4 5-4-5zM7 1v9",
     "miku": "M2 6q5-6 10 0-5 6-10 0zM7 4v4",
+    "frieren": "M7 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z",
+    "darkfantasy": "M3 3h8v4l-4 3-4-3zM5 5h4",
 }
 
 
@@ -59,7 +63,7 @@ def frame(prefix, s, role):
         elif not mask and role != "plain":
             if side.startswith("top") and (popup or overlay):
                 art += f'<rect width="{w}" height="1" fill="{accent}" opacity=".72"/>'
-                if popup and s.key in ("oasis","night","miku"):
+                if popup and s.key in ("oasis","night","miku","darkfantasy"):
                     art += f'<rect y="3" width="{w}" height="1" fill="{s.second}" opacity=".55"/>'
             if side.startswith("bottom") and role not in ("hover",):
                 art += f'<rect y="{h-1}" width="{w}" height="1" fill="{accent}" opacity=".72"/>'
@@ -68,7 +72,7 @@ def frame(prefix, s, role):
             # Keep the area for the native search and password field icons clear.
             if side=="left" and role=="selected":
                 art += f'<path d="{MARKERS[s.key]}" fill="none" stroke="{accent}" stroke-width="1.5"/>'
-            if side=="top" and popup and s.key in ("tide","forest","ascii","drow"):
+            if side=="top" and popup and s.key in ("tide","forest","ascii","drow","frieren"):
                 art += f'<path d="{MARKERS[s.key]}" transform="translate(2 1) scale(.55)" fill="none" stroke="{s.second}" opacity=".55"/>'
             if side=="topleft" and popup:
                 art += '<g transform="translate(4 2)">'+ENGRAVINGS[s.key]+'</g>'
@@ -85,7 +89,7 @@ def artwork(s):
         "widgets/listitem":[("normal","plain"),("pressed","selected"),("hover","hover"),("section","base")],
         "widgets/viewitem":[("normal","plain"),("selected","selected"),("hover","hover"),("selected+hover","selected")],
     }
-    if s.key == "miku":
+    if s.key in ("miku", "frieren", "darkfantasy"):
         layers["widgets/background"] = [("", "applet")]
     return {key: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="64">'+
             ''.join(frame(prefix,s,role) for prefix,role in parts)+'</svg>' for key,parts in layers.items()}
