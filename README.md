@@ -44,7 +44,7 @@ and KWin, so the switch takes effect at once without logging out. It also:
 | Colors, accent, fonts, icons, widget style | parts of `kdeglobals` |
 | Window decoration, KWin effects, Alt+Tab look | parts of `kwinrc`, `breezerc`, `auroraerc`, Aurorae theme rc, `klassyrc`, `lightlyrc`, `darklyrc` |
 | Kvantum theme selection | `Kvantum/kvantum.kvconfig` |
-| Cursor theme and size | part of `kcminputrc` |
+| Cursor style | part of `kcminputrc`, with one size shared across themes |
 | Lock screen wallpaper and look | `[Greeter*]` of `kscreenlockerrc`, user copy of the desktop shell (custom lock screen QML) |
 | Keyboard layout labels in the tray | `DisplayNames` in `kxkbrc` |
 | Default file manager | `inode/directory` in `mimeapps.list` |
@@ -90,11 +90,20 @@ desk clean            reset to the stock Plasma layout to build a new theme
 desk restore          go back to the state before the last switch
 desk json             themes as JSON (used by the panel widget)
 desk preview [NAME…]  regenerate preview images
+desk wallpapers       open the installed Workshop gallery
 desk swap             move the theme's main desktop to the other monitor
 desk screens one [OUTPUT]   leave only one monitor on (the theme's main one by default)
 desk watch            keep the main desktop in place while monitors come and go
 desk screens all      turn the other monitors back on, as they were
 ```
+
+### Workshop wallpapers
+
+Open the installed gallery from the applications menu, the theme picker or `desk wallpapers`. It lists wallpapers that Steam downloaded after you subscribed. Select a display and click **Смотреть на мониторе** to preview. Click **Вернуть обои** or close the gallery to end the preview.
+
+In **Universal**, **Поставить** and **Поставить файл…** save your selection in the theme. Plasma displays images and videos. An optional renderer previews Workshop scenes in a separate window. Installing these scenes uses the gallery's Plasma-compatible conversion.
+
+Desk creates a cursor style when you save or apply a theme. Each style uses Breeze cursor dimensions and hotspots. Set your preferred size in KDE System Settings.
 
 ### Several monitors
 

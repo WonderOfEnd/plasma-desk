@@ -17,6 +17,7 @@ a theme remembers which monitor holds its main desktop (desk swap).
     desk restore          go back to the state before the last switch
     desk json             themes as JSON (used by the panel switcher)
     desk preview [NAME…]  regenerate preview images
+    desk wallpapers       open the installed Workshop gallery
     desk swap             move the main desktop to the other monitor (saved into the theme)
     desk screens one [OUTPUT]  leave only one monitor on (default: the theme's main one)
     desk screens all      turn the other monitors back on, as they were
@@ -87,7 +88,7 @@ ABSENT_DATA = ".absent-data"
 ABSENT = ".absent"
 
 # Theme decoration files in the theme directory (for the switcher); snapshots keep them.
-KEEP_FILES = ["icon.svg", "preview.jpg", "furina-spaces.json", "desk-group.txt", "desk-experience"]
+KEEP_FILES = ["icon.svg", "preview.jpg", "furina-spaces.json", "desk-group.txt", "desk-experience", "desk-no-motion"]
 
 # Connector name (DP-3, HDMI-A-1…) of the monitor with the theme's main desktop.
 MAIN_OUTPUT = "main-output"
@@ -117,7 +118,7 @@ PARTIAL = {
         ("group", "TabBox"), ("group", "TabBoxAlternative"),     # Alt+Tab switcher look
     ],
     "kscreenlockerrc": [("prefix", "Greeter")],
-    "kcminputrc": [("keys", "Mouse", ["cursorTheme", "cursorSize"])],
+    "kcminputrc": [("keys", "Mouse", ["cursorTheme"])],
     "kxkbrc": [("keys", "Layout", ["DisplayNames"])],           # keyboard layout labels in the tray
     "mimeapps.list": [("keys", "Default Applications", ["inode/directory"])],  # file manager
     "krunnerrc": [("keys", "General", ["FreeFloating"])],      # KRunner at the top or centered
@@ -158,6 +159,7 @@ RU = {
     "Category for “{}”. Enter a new name to create one.": "Категория для «{}». Можно ввести новое название.",
     "Theme categories…": "Категории тем…",
     "Desktop Themes": "Темы рабочего стола",
+    "Workshop wallpapers…": "Обои Workshop…",
     "Invalid theme name: “{}”": "Недопустимое имя темы: «{}»",
     "widget {}": "виджет {}",
     "wallpaper plugin {}": "плагин обоев {}",
@@ -305,6 +307,32 @@ def merge(current, saved, rules):
         else:
             out.append((name, lines))
     return dump_ini(out)
+
+
+CURSOR_SIZE = [("keys", "Mouse", ["cursorSize"])]
+
+
+def keep_cursor_size(path, value):
+    before = path.read_text() if path.is_file() else ""
+    if extract(before, CURSOR_SIZE) != value:
+        path.write_text(merge(before, value, CURSOR_SIZE))
+
+
+def prepare_cursor(theme, name):
+    """Use a per-theme cursor without saving any pointer size."""
+    import runpy
+
+    module = next((p for p in (Path(__file__).with_name("cursors.py"), SHARE / "plasma-desk/cursors.py")
+                   if p.is_file()), None)
+    if module is None:
+        return None
+    style = runpy.run_path(str(module))["ensure"](name, HOME / ".icons", data_dirs())
+    if style:
+        path = theme / "config/kcminputrc.part"
+        saved = "[Mouse]\ncursorTheme=" + style + "\n"
+        if not path.is_file() or path.read_text() != saved:
+            path.write_text(saved)
+    return style
 
 
 LANG = language()
@@ -508,8 +536,11 @@ def write_back(src_dir):
                 (CONFIG / rel).unlink()
     for rel in WHOLE_DIRS:
         if (cfg / rel).is_dir():
+            defaults = CONFIG / rel / "kcminputrc"
+            cursor_size = extract(defaults.read_text(), CURSOR_SIZE) if defaults.is_file() else ""
             shutil.rmtree(CONFIG / rel, ignore_errors=True)
             shutil.copytree(cfg / rel, CONFIG / rel)
+            keep_cursor_size(defaults, cursor_size)
     gone = (cfg / ABSENT_DATA).read_text().split() if (cfg / ABSENT_DATA).is_file() else []
     for rel in DATA_DIRS:
         src = src_dir / "share" / rel
@@ -523,7 +554,10 @@ def write_back(src_dir):
             continue
         dst = CONFIG / rel
         cur = dst.read_text(errors="replace") if dst.is_file() else ""
-        dst.write_text(merge(cur, part.read_text(), rules))
+        saved = part.read_text()
+        if rel == "kcminputrc":
+            saved = extract(saved, rules)  # Older snapshots also contain cursorSize.
+        dst.write_text(merge(cur, saved, rules))
     for f in cfg.glob("*rc"):
         if f.name not in WHOLE:
             shutil.copy2(f, CONFIG / f.name)
@@ -740,13 +774,24 @@ def changeicons():
     return None
 
 
+def notify_cursor():
+    path = CONFIG / "kcminputrc"
+    before = extract(path.read_text(), CURSOR_SIZE) if path.is_file() else ""
+    theme = read_key("kcminputrc", "Mouse", "cursorTheme") or "breeze_cursors"
+    size = read_key("kcminputrc", "Mouse", "cursorSize")
+    args = ["--size", size] if size.isdigit() else []
+    run("plasma-apply-cursortheme", *args, theme)
+    keep_cursor_size(path, before)
+    run("gdbus", "emit", "--session", "--object-path", "/kcminputrc",
+        "--signal", "org.kde.kconfig.notify.ConfigChanged", "{'Mouse': [b'cursorTheme']}")
+
+
 def notify_apps():
     """Tell running applications and KWin that the look has changed."""
     scheme = read_key("kdeglobals", "General", "ColorScheme")
     if scheme:
         run("plasma-apply-colorscheme", scheme)
-    cursor = read_key("kcminputrc", "Mouse", "cursorTheme") or "breeze_cursors"
-    run("plasma-apply-cursortheme", cursor)
+    notify_cursor()
     icons = read_key("kdeglobals", "Icons", "Theme") or "breeze"
     tool = changeicons()
     if tool:
@@ -761,7 +806,6 @@ def notify_apps():
                           "b'smallestReadableFont', b'toolBarFont', b'ColorScheme'], "
                           "'Icons': [b'Theme'], 'KDE': [b'widgetStyle', b'LookAndFeelPackage'], "
                           "'WM': [b'activeFont']}"),
-                         ("/kcminputrc", "{'Mouse': [b'cursorTheme', b'cursorSize']}"),
                          # KWin re-reads layout labels only on this signal,
                          # org.kde.keyboard.reloadConfig does not update them.
                          ("/kxkbrc", "{'Layout': [b'DisplayNames']}")]:
@@ -779,6 +823,9 @@ def transition_style(directory):
 def start_transition(src_dir):
     helper = SHARE / "plasma-desk/experience/transition/bridge.py"
     if not os.environ.get("WAYLAND_DISPLAY") or not helper.is_file():
+        return None
+    active = ROOT / current()
+    if (src_dir / "desk-no-motion").exists() or (active / "desk-no-motion").exists():
         return None
     outgoing, incoming = transition_style(ROOT / current()), transition_style(src_dir)
     if outgoing == incoming == "plain":
@@ -820,6 +867,8 @@ def end_transition(process):
 def install(src_dir, name=None):
     # plasmashell rewrites its config files on exit, so they are written while it is stopped.
     with locked():
+        if name and src_dir.parent == ROOT:
+            prepare_cursor(src_dir, name)
         runtime = SHARE / "plasma-desk/experience/runtime.py"
         experience = runtime.is_file() and ((src_dir / "desk-experience").is_file() or
                                              (ROOT / ".experience/active").is_file())
@@ -876,7 +925,8 @@ def unordered(line):
 def ini_key(path):
     """Contents of an ini regardless of group and line order: merging parts changes it."""
     text = path.read_text(errors="replace")
-    groups = ((n, tuple(sorted(unordered(l) for l in ls if l.strip() and key_of(l) not in VOLATILE)))
+    ignored = (*VOLATILE, "cursorSize") if path.name in ("kcminputrc", "kcminputrc.part") else VOLATILE
+    groups = ((n, tuple(sorted(unordered(l) for l in ls if l.strip() and key_of(l) not in ignored)))
               for n, ls in parse_ini(text))
     # An empty group (Plasma adds them for widgets with nothing configured) changes nothing, and
     # [ScreenMapping] is Plasma's own note of which screen a desktop icon was last seen on.
@@ -985,7 +1035,8 @@ def cmd_json():
     on = enabled_outputs(outs)
     screens = {"on": len(on), "off": sum(1 for o in outs if o.get("connected") and not o.get("enabled")),
                "main": on[placed()[0]]["name"] if placed()[0] < len(on) else main_output(on)}
-    print(json.dumps({"current": cur, "lang": LANG, "screens": screens, "themes": out}, ensure_ascii=False))
+    gallery = (SHARE / "plasma-desk/workshop/launch").is_file()
+    print(json.dumps({"current": cur, "lang": LANG, "screens": screens, "themes": out, "workshop": gallery}, ensure_ascii=False))
 
 
 # ── Commands ───────────────────────────────────────────────────────────────────
@@ -1015,6 +1066,10 @@ def cmd_save(name):
     with locked():
         panel_pins().capture(ROOT)
         snapshot(d)
+        style = prepare_cursor(d, name)
+        if style and style != read_key("kcminputrc", "Mouse", "cursorTheme"):
+            run("kwriteconfig6", "--file", "kcminputrc", "--group", "Mouse", "--key", "cursorTheme", style)
+            notify_cursor()
         CURRENT.write_text(name)
     gc_assets()
     print(tr("Theme “{}” saved: {}", name, d))
@@ -1184,12 +1239,21 @@ def kd(*args):
     return r.returncode, r.stdout.strip()
 
 
+def wallpapers():
+    gallery = SHARE / "plasma-desk/workshop/launch"
+    if gallery.is_file():
+        return subprocess.run([str(gallery)], check=False).returncode
+    return kd("--msgbox", "Workshop Wallpaper Bridge\nhttps://github.com/ojhendershot/workshop-wallpaper-bridge")[0]
+
+
 def gui():
     cur = current()
     items = []
     for n in sorted(themes(), key=lambda n: (theme_group(n), n)):
         items += [f"apply:{n}", ("● " if n == cur else "    ") + theme_group(n) + "  ·  " + n]
     items += ["groups", tr("Theme categories…")]
+    if (SHARE / "plasma-desk/workshop/launch").is_file():
+        items += ["wallpapers", tr("Workshop wallpapers…")]
     items += ["save", "💾 " + tr("Save the current desktop as a new theme…")]
     if cur:
         items += ["update", "💾 " + tr("Overwrite theme “{}” with the current state", cur)]
@@ -1209,6 +1273,8 @@ def gui():
     try:
         if choice == "groups":
             return edit_group()
+        if choice == "wallpapers":
+            return wallpapers()
         if choice.startswith("apply:"):
             name = choice[6:]
             if name == cur:
@@ -1297,6 +1363,8 @@ def main(argv):
         cmd_rm(one())
     elif cmd == "groups":
         edit_group()
+    elif cmd == "wallpapers":
+        return wallpapers()
     elif cmd == "json":
         cmd_json()
     elif cmd == "preview":

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export PYTHONPATH="$here/vendor"
+export PYTHONNOUSERSITE=1
+exec /usr/bin/python3 "$here/gallery.py" "$@"

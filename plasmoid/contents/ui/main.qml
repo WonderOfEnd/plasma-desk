@@ -24,11 +24,13 @@ PlasmoidItem {
     property string switching: ""
     property int screensOn: 1
     property int screensOff: 0
+    property bool workshopAvailable: false
     property string lang: Qt.locale().name.startsWith("ru") ? "ru" : "en"
 
     // Strings follow desk's language (desk json reports it), English by default.
     readonly property var ru: ({
         "Edit theme categories": "Настроить категории",
+        "Workshop wallpapers": "Обои Workshop",
         "Desktop Themes": "Темы рабочего стола",
         "Now: %1": "Сейчас: %1",
         "Themes": "Темы",
@@ -67,6 +69,7 @@ PlasmoidItem {
                     root.themes = j.themes
                     root.current = j.current
                     if (j.lang) root.lang = j.lang
+                    root.workshopAvailable = j.workshop === true
                     root.currentDirty = j.themes.some(t => t.current && t.dirty)
                     if (j.screens) { root.screensOn = j.screens.on; root.screensOff = j.screens.off }
                 } catch (e) { root.themes = [] }
@@ -141,6 +144,15 @@ PlasmoidItem {
                 QQC2.ToolTip.text: text
                 QQC2.ToolTip.visible: hovered
                 onClicked: sh.exec(root.cfg.desk + " groups")
+            }
+            PC3.ToolButton {
+                visible: root.workshopAvailable
+                icon.name: "preferences-desktop-wallpaper"
+                text: root.tr("Workshop wallpapers")
+                display: QQC2.AbstractButton.IconOnly
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                onClicked: { root.expanded = false; sh.exec(root.detached("wallpapers")) }
             }
             PC3.BusyIndicator {
                 visible: root.loading

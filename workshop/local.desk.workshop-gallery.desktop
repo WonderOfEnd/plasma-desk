@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Workshop Wallpapers
+Name[ru]=Обои Workshop
+Exec="@BINDIR@/desk" wallpapers
+Icon=preferences-desktop-wallpaper
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=Steam;Workshop;Wallpaper Engine;
+Terminal=false
