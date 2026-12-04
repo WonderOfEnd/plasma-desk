@@ -47,4 +47,7 @@ STYLES = {
     "Drow Ranger": Style("drow", "#0c1424", "#1a2e49", "#e2efff", "#a9ddff", "#6f91de", 4, 156, .968, 622,
         r"❄  \w  ›", "M24 18l7 8-7 11-7-11z M17 26h14 M24 18v19 M20 23l8 9",
         '<path d="M0 8l5-6 3 6 5-6 3 6M5 2l2 3" stroke-width="1.2"/>'),
+    "Miku Monitoring": Style("miku", "#101520", "#212b3b", "#e1edf4", "#8cdae3", "#d99ac8", 6, 148, .974, 740,
+        r"◉  \w  ›", "M12 27q12-14 24 0-12 14-24 0z M24 22v10 M19 27h10",
+        '<path d="M0 3h7m3 0h6M2 7h3m4 0h7" stroke-width="1.2"/>'),
 }

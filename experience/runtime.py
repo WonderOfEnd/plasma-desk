@@ -17,7 +17,7 @@ KEYS = (("konsolerc", "Desktop Entry", "DefaultProfile"), ("kdeglobals", "Sounds
 DOLPHIN = {
     "glass": (48, 80, True), "tide": (64, 96, False), "oasis": (64, 80, True),
     "fuji": (48, 96, False), "night": (48, 64, True), "forest": (48, 80, False),
-    "ascii": (32, 64, True), "yuno": (48, 64, False), "drow": (48, 88, False),
+    "ascii": (32, 64, True), "yuno": (48, 64, False), "drow": (48, 88, False), "miku": (40, 72, True),
 }
 
 

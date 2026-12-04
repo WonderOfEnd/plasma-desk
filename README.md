@@ -186,7 +186,7 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 The theme picker lets you create categories and move saved themes between them. Run `desk groups` to edit them. Bottom-panel pinned apps are shared across snapshots and saved automatically by the panel watcher (requires system Python with PySide6 QtCore and QtDBus).
 
-Two optional Plasma widgets are included. **Desk Timepieces** offers nine illustrated faces with a dial, digital time or date and weekday; choose them in the widget settings. **Yandex Weather** shows current conditions and day/night forecasts from the public Russian city page. It shares a 30-minute cache across monitors, marks stale data, and links to the original forecast. The default city is Yekaterinburg. To choose another, put the city slug from its Yandex Weather URL into `$XDG_CONFIG_HOME/desk-weather-city` (normally `~/.config/desk-weather-city`). The public page format can change.
+Two optional Plasma widgets are included. **Desk Timepieces** offers illustrated themes for a dial, digital time or date and weekday. Choose the theme and display in the widget settings. **Yandex Weather** shows current conditions and day/night forecasts from the public Russian city page. It shares a 30-minute cache across monitors, marks stale data, and links to the original forecast. The default city is Yekaterinburg. To choose another, put the city slug from its Yandex Weather URL into `$XDG_CONFIG_HOME/desk-weather-city` (normally `~/.config/desk-weather-city`). The public page format can change.
 
 The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a separate copy of an existing layout. The illustrated profiles expect the original desktop widget set (including PlainTop and PlainSpectrum). Installing desk alone leaves your layout under your control.
 
@@ -194,6 +194,6 @@ The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a s
 
 Session controls follow the desktop design and use KDE’s confirmation dialog for shutdown and restart. Charts marked Desk highlight sustained load after eight seconds: memory at 85/95% and CPU/GPU at 90/98%. The indicator clears after five seconds below the release threshold, four percentage points below the trigger. The GPU variant uses the installed PlainTop package and retains its settings and sensor details.
 
-After confirming shutdown or restart in KDE, the active Main theme plays a closing scene for about a second and a half across active screens. On Wayland, a separate layer holds the black frame for up to eight seconds while KDE ends the session.
+After confirming shutdown or restart in KDE, the active Main theme plays a closing scene for about a second and a half across active screens. On Wayland, a separate layer holds the black frame for up to eight seconds while KDE ends the session. The pointer is hidden during both phases.
 
 ![Session controls](docs/session-controls.png)

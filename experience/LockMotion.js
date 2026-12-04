@@ -379,7 +379,21 @@ function drow(ctx, frame) {
     }
 }
 
-const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno, drow}
+function miku(ctx, frame) {
+    const sweep = smooth(.02, .87, frame.phase)
+    const y = frame.height * (.10 + .77 * sweep)
+    wash(ctx, frame, y, 0, frame.height * .032, frame.accent, .33)
+    wash(ctx, frame, y + frame.unit * 20, 0, frame.height * .008, frame.secondary, .29)
+    for (let i = 0; i < 16; i++) {
+        const x = frame.width * (i % 2 ? .83 + .16 * sample(i, 17) : .03 + .13 * sample(i, 21))
+        const offset = frame.unit * (sample(i, 29) - .5) * 260
+        streak(ctx, x, y + offset, frame.unit * (8 + 34 * sample(i, 31)), 0, frame.unit * 1.8,
+               i % 4 ? frame.accent : frame.secondary, .18 + .21 * sample(i, 47))
+    }
+    glow(ctx, frame.width * .66, y, frame.width * .27, frame.height * .20, frame.accent, .19)
+}
+
+const designs = {forest, tide, fuji, oasis, night, glass, ascii, yuno, drow, miku}
 
 function paint(ctx, scene, width, height) {
     ctx.clearRect(0, 0, width, height)

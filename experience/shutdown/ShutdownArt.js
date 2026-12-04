@@ -339,7 +339,41 @@ function drow(ctx, p, colors) {
     poly(ctx, [[450 + 27*frost,276],[474,274-9*spark],[501-24*frost,273],[474,275+8*spark]], colors.light)
 }
 
-const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno, drow}
+function miku(ctx, p, colors) {
+    const aperture = smooth(.19, .78, p)
+    glow(ctx, 480, 270, 317, colors.light, .29 * (1 - aperture))
+    for (let i = 0; i < 18; i++) {
+        const y = rand(i, 51) * height
+        const x = rand(i, 52) * width
+        ctx.globalAlpha = .26 * (1 - aperture) * (1 - Math.abs(y / height - .5))
+        ctx.fillStyle = i % 4 ? colors.light : colors.second
+        ctx.fillRect(x, y, 10 + 64 * rand(i, 53), 1.4)
+    }
+    ctx.globalAlpha = 1
+    for (const lower of [false, true]) {
+        ctx.save()
+        if (lower) {
+            ctx.translate(0, height)
+            ctx.scale(1, -1)
+        }
+        const edge = 270 * aperture
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(0, edge)
+        ctx.quadraticCurveTo(480, edge - 84 * Math.sin(Math.PI * aperture), width, edge)
+        ctx.lineTo(width, 0)
+        ctx.closePath()
+        ctx.fillStyle = "#0a0c15"
+        ctx.fill()
+        ctx.restore()
+    }
+    const signal = Math.sin(Math.PI * smooth(p, .64, .93))
+    ctx.globalAlpha = .71 * signal
+    ctx.fillStyle = colors.second
+    ctx.fillRect(480 - signal * 86, 269, signal * 172, 2)
+}
+
+const scenes = {glass, tide, oasis, fuji, night, forest, ascii, yuno, drow, miku}
 
 function paint(ctx, w, h, style, progress) {
     ctx.save()

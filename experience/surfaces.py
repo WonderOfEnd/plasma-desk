@@ -12,6 +12,7 @@ ENGRAVINGS = {
     "ascii": '<path d="M7 4H3v16h4m10-16h4v16h-4 M8 12l4-6 4 6-4 6z" stroke="#cbc4df" fill="none"/>',
     "yuno": '<path d="M2 16l16-10m-10 12 14-9" stroke="#c4b7c7" fill="none"/><circle cx="5" cy="6" r="1" fill="#d0e1dd"/>',
     "drow": '<path d="m12 2 7 8-7 12-7-12z" fill="#223b62" stroke="#bce9ff"/><path d="M12 2v20M5 10h14m-12-2 9 8M2 16l2-3m16 2 2-3" stroke="#79aaf0" fill="none"/>',
+    "miku": '<path d="M2 6h20v13H2z" fill="#141c2b" stroke="#75aebf"/><path d="M5 13q7-7 14 0-7 7-14 0z" fill="none" stroke="#8cdae3"/><circle cx="12" cy="13" r="2" fill="#d99ac8"/>',
 }
 
 
@@ -25,6 +26,7 @@ MARKERS = {
     "ascii": "M5 2H2v8h3m2-7 4 3-4 3",
     "yuno": "M2 8l8-4m-2 5 5-2",
     "drow": "M7 1l4 4-4 5-4-5zM7 1v9",
+    "miku": "M2 6q5-6 10 0-5 6-10 0zM7 4v4",
 }
 
 
@@ -32,13 +34,14 @@ def frame(prefix, s, role):
     prefix = prefix+"-" if prefix else ""
     popup = role == "popup"
     mask = role == "mask"
+    applet = role == "applet"
     overlay = role in ("focus", "hover")
     clear = role in ("plain","focus","hover")
     left, top, right, bottom = (30, 26, 8, 8) if popup or mask else (7, 5, 7, 5)
     if role in ("selected","base","hover","focus","plain"):
         left = 15
-    center = s.ground if popup or role == "base" else s.panel
-    opacity = ".002" if clear else "1"
+    center = s.ground if popup or applet or role == "base" else s.panel
+    opacity = ".002" if clear else ".94" if applet else "1"
     if mask:
         center = "#fff"
     accent = {"oasis":"#d7b663"}.get(s.key,s.light)
@@ -48,10 +51,15 @@ def frame(prefix, s, role):
                           ("bottomleft",0,top+12,left,bottom),("bottom",left,top+12,20,bottom),
                           ("bottomright",left+20,top+12,right,bottom)):
         art = f'<rect width="{w}" height="{h}" fill="{center}" opacity="{opacity}"/>'
-        if not mask and role != "plain":
+        if applet:
+            if side.startswith("top"):
+                art += f'<rect width="{w}" height="1" fill="{accent}" opacity=".28"/>'
+            if side.startswith("bottom"):
+                art += f'<rect y="{h-1}" width="{w}" height="1" fill="{accent}" opacity=".14"/>'
+        elif not mask and role != "plain":
             if side.startswith("top") and (popup or overlay):
                 art += f'<rect width="{w}" height="1" fill="{accent}" opacity=".72"/>'
-                if popup and s.key in ("oasis","night"):
+                if popup and s.key in ("oasis","night","miku"):
                     art += f'<rect y="3" width="{w}" height="1" fill="{s.second}" opacity=".55"/>'
             if side.startswith("bottom") and role not in ("hover",):
                 art += f'<rect y="{h-1}" width="{w}" height="1" fill="{accent}" opacity=".72"/>'
@@ -77,5 +85,7 @@ def artwork(s):
         "widgets/listitem":[("normal","plain"),("pressed","selected"),("hover","hover"),("section","base")],
         "widgets/viewitem":[("normal","plain"),("selected","selected"),("hover","hover"),("selected+hover","selected")],
     }
+    if s.key == "miku":
+        layers["widgets/background"] = [("", "applet")]
     return {key: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="64">'+
             ''.join(frame(prefix,s,role) for prefix,role in parts)+'</svg>' for key,parts in layers.items()}

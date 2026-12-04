@@ -46,6 +46,8 @@ def show_layer():
         window = component.createWithInitialProperties({"output": screen})
         if window is None:
             raise RuntimeError(component.errorString())
+        # A pointer-transparent Wayland layer would keep the cursor of the window behind it.
+        window.setCursor(Qt.CursorShape.BlankCursor)
         windows.append(window)
 
     # Each output must present its first black frame before the greeter quits.

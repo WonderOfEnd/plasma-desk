@@ -8,7 +8,7 @@ Window {
     width: output.geometry.width
     height: output.geometry.height
     color: "black"
-    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput | Qt.Tool
+    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
     Layers.Window.scope: "desk-shutdown-blackout"
     Layers.Window.screen: output
     Layers.Window.wantsToBeOnActiveScreen: false

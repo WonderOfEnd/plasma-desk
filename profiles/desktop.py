@@ -10,7 +10,7 @@ POWER = 'local.desk.session'
 GPU = 'local.desk.gpumonitor'
 DESIGNS = {'ASCII Crystal':'ascii','Furina':'furina','Mount Fuji':'fuji','Night of Russia':'night',
            'Ruby Eyes':'ruby','Sakura Oasis':'sakura','Winter Forest':'winter','Yuno':'yuno',
-           'Drow Ranger':'drow'}
+           'Drow Ranger':'drow','Miku Monitoring':'miku'}
 # left/right instrument bank, top plate, dial, weather, audio, session controls
 POSITIONS = {
     'ascii':  ('left',(405,50),(1568,64),(1512,336),(1464,784),(1552,608)),
@@ -23,6 +23,12 @@ POSITIONS = {
     'yuno':   ('left',(1512,64),(1580,218),(1512,814),(1015,856),(64,816)),
     'drow':   ('right',(48,56),(102,194),(48,470),(40,798),(1616,830)),
 }
+MIKU_LAYOUT = {
+    'time': (48,64,320,96), 'date': (48,176,320,80), 'dial': (96,288,224,224),
+    'weather': (48,544,320,192), 'audio': (48,800,400,144),
+    'cpu': (1536,64,336,144), 'ram': (1536,224,336,128), 'gpu': (1536,368,336,240),
+    'actions': (1536,864,336,80),
+}
 # CPU and memory faces, main/accent/dim colors, audio shape, text gauge alphabet
 STYLES = {
     'ascii': ('colorgrid','textonly','#b5b3cb','#cbc7e1','#9294ab','matrix','#','.','·'),
@@ -34,6 +40,7 @@ STYLES = {
     'winter':('linechart','textonly','#92aaa6','#c1d1c9','#8d9e99','needle','┃','┊','─'),
     'yuno':  ('textonly','linechart','#c0dfdf','#efbfc9','#9daebf','water','━','─','·'),
     'drow':  ('horizontalbars','colorgrid','#81c9ff','#c6d9ff','#7a9ac5','icicles','▰','▱','╱'),
+    'miku':  ('linechart','horizontalbars','#9cdee8','#e0a9d2','#8396b2','signal','━','·','·'),
 }
 # Layout, bars, radius, sweep, rotation, stroke, spacing, minimum, amplitude, blocks
 AUDIO = {
@@ -42,6 +49,7 @@ AUDIO = {
     'facet':(0,48,136,315,23,4,4,4,45,1), 'pixels':(1,44,0,360,0,6,3,4,56,1),
     'needle':(0,96,143,168,96,2,1,4,35,0),'water':(1,78,0,360,0,2,3,2,42,0),
     'icicles':(1,66,0,360,0,2,3,2,49,0),
+    'signal':(1,68,0,360,0,2,3,2,33,1),
 }
 
 
@@ -91,7 +99,8 @@ def transform(text, name):
         if role:roles[role]=k
         if analyzed and role == 'gpu':
             update(k,plugin=GPU)
-            general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c','drow':'#e1101e32'}.get(design,''))
+            general(k,deskSurface={'fuji':'#da211c32','winter':'#db192a2c','drow':'#e1101e32',
+                                   'miku':'#eb151a29'}.get(design,''))
         if analyzed and role == 'actions' and styled:
             update(k,plugin=POWER)
             general(k,design=design)
@@ -117,12 +126,15 @@ def transform(text, name):
     if not styled:return serialize()
     if set(roles)!={'cpu','ram','gpu','time','date','dial','audio','actions','weather'}:
         raise ValueError((name,roles))
-    bank, date,dial,weather,audio,actions=POSITIONS[design]
     cpu,ram,ink,accent,dim,shape,full,empty,separator=STYLES[design]
-    x=28 if bank=='left' else 1572
-    layout={'time':(x,52,316,100),'cpu':(x,172,316,153),'ram':(x,341,316,122),'gpu':(x,486,316,256 if analyzed else 480),
-            'date':(*date,360,104),'dial':(*dial,224,224),'weather':(*weather,336,192),
-            'actions':(*actions,252,72),'audio':(*audio,432,160 if AUDIO[shape][0] else 400)}
+    if design == 'miku':
+        layout = MIKU_LAYOUT
+    else:
+        bank, date,dial,weather,audio,actions=POSITIONS[design]
+        x=28 if bank=='left' else 1572
+        layout={'time':(x,52,316,100),'cpu':(x,172,316,153),'ram':(x,341,316,122),'gpu':(x,486,316,256 if analyzed else 480),
+                'date':(*date,360,104),'dial':(*dial,224,224),'weather':(*weather,336,192),
+                'actions':(*actions,252,72),'audio':(*audio,432,160 if AUDIO[shape][0] else 400)}
     for role,chart in [('cpu',cpu),('ram',ram)]:
         prefix=roles[role]+'[Configuration]'
         update(prefix+'[Appearance]',chartFace=('local.desk.load.' if analyzed else 'org.kde.ksysguard.')+chart,showTitle='true')
@@ -135,13 +147,15 @@ def transform(text, name):
                 muted = ','.join(str(int(dim[i:i+2],16)) for i in (1,3,5))
                 update(prefix+'[SensorColors]', **{sid: muted for sid in json.loads(low[1])})
     general(roles['gpu'],colorAccent=ink,colorValue=accent,colorDim=dim,colorFg='#f1eeee',
-            widgetWidth=316,widgetHeight=layout['gpu'][3],padLeft=12 if design in {'fuji','winter'} else 8,padTop=8,barFill=full,barEmpty=empty,
+            widgetWidth=layout['gpu'][2],widgetHeight=layout['gpu'][3],padLeft=12 if design in {'fuji','winter'} else 8,padTop=8,barFill=full,barEmpty=empty,
             separatorChar=separator,separatorWidth=24,barWidth=10)
     keys='layout bars radius span startAngle thickness spacing minLength maxLength element'.split()
     general(roles['audio'],**dict(zip(keys,AUDIO[shape])),color=ink,colorHigh=accent,
             rounded=str(design in {'yuno','furina','fuji'}).lower(),playerColorAccent=accent,
             playerColorFg=ink,playerColorDim=dim,playerColumns=29,playerFontSize=9,
             blockSize=3,blockGap=2,mirror=str(design in {'sakura','yuno','ascii'}).lower())
+    if design == 'miku':
+        general(roles['audio'], playerShow='true')
     for key in ('ItemGeometriesHorizontal','ItemGeometries-1920x1080'):
         existing=re.search('^'+key+'=(.*)$',sections[main],re.M)
         contents=existing[1] if existing else ''

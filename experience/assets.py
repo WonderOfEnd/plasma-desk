@@ -55,6 +55,7 @@ def icons(directory, name, base, s):
         "ascii":"M3 14h14l5 5h21v18l-4 4H7l-4-4z",
         "yuno":"M4 17q0-3 5-3h11l5 4h15q4 0 4 4l-1 13q0 5-5 5H9q-5 0-5-5z",
         "drow":"M4 17l5-4h10l6 5h19l-3 17-5 6H8l-4-7z",
+        "miku":"M4 15h15l4 4h21v17l-5 5H8l-4-4z",
     }[s.key]
     for kind, mark in marks.items():
         front = "M3 23h42l-4 16H7z" if kind == "folder-open" else outline
@@ -136,7 +137,8 @@ def sound_pack(directory, name, s):
               "desktop-logout": (7,4,0), "completion-success": (0,7,12)}
     shapes = {"glass": (.19, 2.74, .28), "tide": (.25, 2.01, .24), "oasis": (.12, 3, .20),
               "fuji": (.32, 3.52, .28), "night": (.23, 2.68, .32), "forest": (.15, 1.50, .20),
-              "ascii": (.09, 3, .13), "yuno": (.29, 2, .09), "drow": (.24, 2.43, .23)}
+              "ascii": (.09, 3, .13), "yuno": (.29, 2, .09), "drow": (.24, 2.43, .23),
+              "miku": (.18, 2.003, .17)}
     decay, overtone, strength = shapes[s.key]
     rate = 24000
     for event, notes in events.items():

@@ -17,7 +17,8 @@ const colors = {
     glass: ["#ded4d9", "#e4edf3", "#d6c5bd", "#c9dbec"],
     ascii: ["#a99cbf", "#b1c6d9", "#ccb0cb", "#9c9bc8"],
     yuno: ["#b7c8d4", "#c7d7e2", "#d1bfc9", "#aabbd3"],
-    drow: ["#aec7e6", "#c8e7ff", "#ababed", "#82c5fc"]
+    drow: ["#aec7e6", "#c8e7ff", "#ababed", "#82c5fc"],
+    miku: ["#b1d5e0", "#9ad8d7", "#d6a0cd", "#81b5cf"]
 }
 
 function scatter(to, kind, color, count, motion) {
@@ -91,6 +92,10 @@ function elements(design, phase) {
             {top: .19, range: .75, drift: .008, pulse: .14})
         add("mist", 3, .021, -.003, 330, .10, {top: .68, range: .22, aspect: .13})
         break
+    case "miku":
+        add("signal", 9, .034, 0, 21, .29, {top: .04, range: .12, pulse: .075, aspect: .25})
+        add("signal", 7, -.023, 0, 15, .31, {top: .86, range: .10, pulse: .13, aspect: .25})
+        break
     }
     return output
 }
@@ -132,6 +137,11 @@ function paint(ctx, motif) {
     case "pixelLight":
         ctx.fillRect(12, 5, 8, 24)
         ctx.fillRect(4, 13, 24, 8)
+        break
+    case "signal":
+        ctx.fillRect(2, 13, 17, 4)
+        ctx.fillRect(22, 13, 8, 4)
+        ctx.fillRect(9, 20, 7, 3)
         break
     case "petal":
         ctx.fillRect(3, 14, 17, 9)

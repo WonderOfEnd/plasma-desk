@@ -23,7 +23,7 @@ PlasmoidItem {
         glass:["#e4e8ef","#192027"], night:["#ffc568","#14253a"], fuji:["#e5c1ff","#33274c"],
         sakura:["#ffd1c6","#443842"], winter:["#c0d2ca","#1b292b"], furina:["#b7eef6","#173a54"],
         yuno:["#d9eded","#455967"], ruby:["#ff9ba1","#47182c"], ascii:["#c6c4d8","#222330"],
-        drow:["#c4e7ff","#13243b"]
+        drow:["#c4e7ff","#13243b"], miku:["#cbeaf2","#151b29"]
     })[design] || ["#f0f1f4","#253042"]
     readonly property string iconName: {
         const s = String(report.condition || "").toLowerCase()
@@ -74,10 +74,21 @@ PlasmoidItem {
         readonly property color paper: root.colors[1]
         Rectangle {
             anchors.fill: parent; radius: parent.radius; color: card.paper
-            visible: root.design !== "drow"
+            visible: root.design !== "drow" && root.design !== "miku"
             opacity: root.design === "winter" ? .94 : .82
             border.width: root.design === "furina" || root.design === "ascii" ? 1 : 0
             border.color: card.ink
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: root.design === "miku"
+            color: card.paper
+            opacity: .94
+            radius: 5
+            border.color: "#536d87"
+            Rectangle { x: 12; y: 1; width: 42; height: 2; color: "#8cdae3" }
+            Rectangle { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 1
+                        width: 29; height: 2; color: "#c186b2" }
         }
         Canvas {
             anchors.fill: parent
@@ -111,14 +122,14 @@ PlasmoidItem {
                 K.Icon { source: root.iconName; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             }
             RowLayout {
-                PC.Label { text: root.temperature; color: card.ink; font.pixelSize: Math.max(26,Math.min(40,card.height*.2)); font.family: ["ascii","night","sakura"].includes(root.design) ? "monospace" : "sans-serif" }
+                PC.Label { text: root.temperature; color: card.ink; font.pixelSize: Math.max(26,Math.min(40,card.height*.2)); font.family: ["ascii","night","sakura","miku"].includes(root.design) ? "monospace" : "sans-serif" }
                 PC.Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.statusText; color: card.ink; font.pixelSize: 13 }
             }
             ForecastStrip {
                 visible: card.height >= 174 && root.hasData
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 23 : 0
-                Layout.fillHeight: root.design === "glass" && visible
+                Layout.fillHeight: ["glass","miku"].includes(root.design) && visible
                 days: root.report.days || []
                 design: root.design
                 ink: card.ink
@@ -140,7 +151,7 @@ PlasmoidItem {
                     }
                 }
             }
-            Item { visible: root.design !== "glass" || !root.hasData; Layout.fillHeight: true }
+            Item { visible: !["glass","miku"].includes(root.design) || !root.hasData; Layout.fillHeight: true }
             RowLayout {
                 Layout.fillWidth: true
                 PC.Label { text: "День / ночь"; color: card.ink; opacity: .72; font.pixelSize: 11; Layout.fillWidth: true }

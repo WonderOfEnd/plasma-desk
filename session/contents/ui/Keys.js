@@ -60,6 +60,15 @@ function key(c,id,index,lit) {
         stroke(c,[[14,46],[14,17],[19,17],[19,13],[54,13]],"#e6b9ab",3)
         stroke(c,[[18,51],[55,51],[55,47],[59,47],[59,18]],"#372c35",3)
         c.fillStyle="#efb1bf";c.fillRect(19,20,4,4); ink="#fff1d8"
+    } else if(id==="miku") {
+        const frame=[[9,17],[16,10],[63,10],[63,47],[56,54],[9,54],[9,17]]
+        const tint=c.createLinearGradient(10,10,63,54)
+        tint.addColorStop(0,lit?"#3b555e":"#203145");tint.addColorStop(1,"#161825")
+        stroke(c,frame,lit?"#a7dfe4":"#5c7e92",1.15,tint)
+        stroke(c,[[9,20],[9,17],[16,10],[30,10]],"#8cdae3",1.5)
+        stroke(c,[[50,54],[56,54],[63,47]],"#c186b2",1.2)
+        dot(c,55,18,1.5,index===0?"#d99ac8":"#83c0ce")
+        ink="#def0f5"
     } else if(id==="drow") {
         const rim=[[9,22],[22,9],[58,9],[64,17],[61,43],[46,55],[14,55],[8,43]]
         const steel=c.createLinearGradient(8,9,65,56)

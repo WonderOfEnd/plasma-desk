@@ -11,7 +11,8 @@ const palettes = {
     yuno: ["#374959","#b5d6d8","#eebac3","#eff5ed"],
     ruby: ["#28101e","#d93c56","#ffa496","#fff0df"],
     ascii: ["#191a26","#aaa8c0","#cdc9df","#dedde8"],
-    drow: ["#0f2036","#719acc","#a9ddff","#e2efff"]
+    drow: ["#0f2036","#719acc","#a9ddff","#e2efff"],
+    miku: ["#111724","#586d84","#9cdee8","#deeff5"]
 }
 function rect(c,x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
 function path(c,points,color,weight,fill) {
@@ -70,6 +71,23 @@ function waves(c,x,y,w,p,phase) {
 }
 function dial(c,id,d,p) {
     const minute=d.getMinutes()/60, hour=(d.getHours()%12+minute)/12
+    if(id==="miku"){
+        const lens=c.createRadialGradient(99,96,12,120,120,103)
+        lens.addColorStop(0,"#324456");lens.addColorStop(.71,"#1b2435");lens.addColorStop(1,p[0])
+        circle(c,120,120,104,lens,true)
+        circle(c,120,120,104,p[1],false,1.3)
+        circle(c,120,120,93,"#2a394f",false,2)
+        for(let i=0;i<60;i++){
+            const outer=polar(120,120,94,i/60),inner=polar(120,120,i%5?89:83,i/60)
+            path(c,[outer,inner],i%5?p[1]:p[2],i%5?.7:1.55)
+        }
+        c.beginPath();c.arc(120,120,99,-2.62,-1.47);c.strokeStyle=p[2];c.lineWidth=2;c.stroke()
+        c.beginPath();c.arc(120,120,99,.31,.76);c.strokeStyle="#d99ac8";c.stroke()
+        for(const [text,x,y] of [["12",120,62],["3",177,121],["6",120,179],["9",63,121]])
+            label(c,text,x,y,15,p[3],"monospace")
+        hands(c,d,p);circle(c,120,120,3.8,"#d99ac8",true)
+        return
+    }
     if(id==="drow"){
         const rim=[[120,18],[181,40],[211,89],[209,158],[170,205],[120,222],
                    [66,204],[28,158],[28,90],[59,40],[120,18]]
@@ -189,6 +207,17 @@ function plate(c,id,date,p,isDate,locale) {
         path(c,[[10,76],[37,19],[349,19],[322,81]],"rgba(44,11,28,.88)",0,true)
         path(c,[[26,79],[52,25],[140,25]],p[1],2)
         path(c,[[270,75],[315,75],[339,24]],p[2],1);font="serif"
+    } else if(id==="miku"){
+        const shade=c.createLinearGradient(13,10,346,90)
+        shade.addColorStop(0,"#263549");shade.addColorStop(.46,p[0]);shade.addColorStop(1,"#211b2c")
+        const frame=[[11,23],[23,11],[349,11],[349,77],[337,89],[11,89],[11,23]]
+        path(c,frame,shade,0,true);path(c,frame,p[1],1)
+        path(c,[[11,29],[11,23],[23,11],[89,11]],p[2],1.6)
+        path(c,[[296,89],[337,89],[349,77]],"#bc87b0",1)
+        circle(c,315,49,10,p[1],false,1)
+        circle(c,315,49,2.4,"#d99ac8",true)
+        for(let i=0;i<3;i++)rect(c,279+i*6,67,3,1.5,p[1])
+        x=34;align="left";font="monospace"
     } else if(id==="drow"){
         const fill=c.createLinearGradient(10,18,350,84)
         fill.addColorStop(0,"#233b57");fill.addColorStop(.45,p[0]);fill.addColorStop(1,"#14283e")

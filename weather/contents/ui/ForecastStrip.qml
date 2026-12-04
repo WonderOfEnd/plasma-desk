@@ -38,6 +38,9 @@ Canvas {
             if (design === "yuno" || design === "furina") {
                 const mid=(a[0]+b[0])/2
                 c.bezierCurveTo(mid,a[1],mid,b[1],b[0],b[1])
+            } else if (design === "miku") {
+                const mid=(a[0]+b[0])/2
+                c.lineTo(mid,a[1]);c.lineTo(mid,b[1]);c.lineTo(b[0],b[1])
             } else c.lineTo(b[0],b[1])
         }
         c.stroke()
@@ -49,7 +52,8 @@ Canvas {
             } else if(design === "winter"){
                 c.moveTo(x,height);c.lineTo(x,y);c.lineTo(x-3,y+3);c.stroke()
                 continue
-            } else c.arc(x,y,2.1,0,Math.PI*2)
+            } else if (design === "miku") c.rect(x-1.6,y-1.6,3.2,3.2)
+            else c.arc(x,y,2.1,0,Math.PI*2)
             c.fill()
         }
     }

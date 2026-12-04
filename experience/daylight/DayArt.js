@@ -19,7 +19,9 @@ const palettes = {
     yuno:   [["#313545", .12, "#ded6df", .38], ["#334e60", .08, "#e2edf1", .35],
              ["#443447", .21, "#e7b6c0", .34], ["#0b162e", .40, "#9ab5d9", .22]],
     drow:   [["#1a2c46", .09, "#c8ddfd", .30], ["#172736", .06, "#d9efff", .27],
-             ["#2f2651", .14, "#aaa7eb", .31], ["#07131f", .23, "#77b7ff", .25]]
+             ["#2f2651", .14, "#aaa7eb", .31], ["#07131f", .23, "#77b7ff", .25]],
+    miku:   [["#263348", .08, "#c1d9e8", .20], ["#162b36", .05, "#a4e7e1", .15],
+             ["#332335", .10, "#d9a1ca", .23], ["#0d1124", .17, "#7dbece", .13]]
 }
 
 function periodAt(date) {
@@ -196,7 +198,14 @@ function drow(ctx, width, height, period, color) {
         stars(ctx, width, height, .17, color, 12)
 }
 
-const accents = {forest, tide: waters, oasis, fuji, night: apartment, glass, ascii: crystal, yuno, drow}
+function miku(ctx, width, height, period, color) {
+    const level = [.11, .13, .87, .92][period]
+    glow(ctx, width * .92, height * level, width * .30, height * .32, color, .17)
+    stripe(ctx, width, height * level, height * .027, color, .12, 0)
+    stripe(ctx, width, height * (level + .044), height * .005, color, .08, 0)
+}
+
+const accents = {forest, tide: waters, oasis, fuji, night: apartment, glass, ascii: crystal, yuno, drow, miku}
 
 function paint(ctx, width, height, design, period) {
     ctx.clearRect(0, 0, width, height)

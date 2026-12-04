@@ -93,4 +93,11 @@ Item {
         color: "black"
         visible: scene.progress >= 1
     }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        cursorShape: Qt.BlankCursor
+    }
 }

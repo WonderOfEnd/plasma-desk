@@ -215,7 +215,34 @@ function drow(ctx, f) {
     }
 }
 
-const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, drow, plain}
+function miku(ctx, f) {
+    const depth = f.height * f.progress * .56
+    const curve = f.height * .18 * Math.sin(Math.PI * f.progress)
+    for (const lower of [false, true]) {
+        ctx.save()
+        if (lower) {
+            ctx.translate(0, f.height)
+            ctx.scale(1, -1)
+        }
+        ctx.beginPath()
+        ctx.moveTo(-2, -2)
+        ctx.lineTo(-2, depth)
+        ctx.quadraticCurveTo(f.width * .5, depth - curve, f.width + 2, depth)
+        ctx.lineTo(f.width + 2, -2)
+        ctx.closePath()
+        ctx.fillStyle = f.shade
+        ctx.fill()
+        ctx.beginPath()
+        ctx.moveTo(0, depth)
+        ctx.quadraticCurveTo(f.width * .5, depth - curve, f.width, depth)
+        ctx.lineWidth = Math.max(1, f.height * .003)
+        ctx.strokeStyle = tint(lower ? f.secondary : f.light, .48 * Math.sin(Math.PI * f.progress))
+        ctx.stroke()
+        ctx.restore()
+    }
+}
+
+const curtains = {forest, tide, oasis, fuji, night, glass, ascii, yuno, drow, miku, plain}
 
 function paint(ctx, width, height, view) {
     ctx.clearRect(0,0,width,height)
