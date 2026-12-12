@@ -25,12 +25,6 @@ const profiles = {
               cold:"#e6f4ee", wet:"#b4c9ca", shade:"#26363c", glow:"#c5e1d4", lean:.21, density:.88, side:.75},
     darkfantasy: {snow:"lantern", rain:"shard", wind:"petal", cloud:"horizon",
                   cold:"#f4ddc3", wet:"#cdb098", shade:"#282528", glow:"#e0b995", lean:.28, density:.88, side:.24},
-    win11: {snow:"veil", rain:"glass", wind:"ripple", cloud:"silk",
-            cold:"#e5f0ff", wet:"#a6caf8", shade:"#283c62", glow:"#c3e3ff", lean:.16, density:.77, side:.74},
-    xp: {snow:"pixel", rain:"pixels", wind:"needles", cloud:"pixel",
-         cold:"#f1f8ff", wet:"#a7d2f3", shade:"#234872", glow:"#e3f2a0", lean:.19, density:.87, side:.23},
-    mac: {snow:"pearl", rain:"needle", wind:"curl", cloud:"mist",
-          cold:"#f1f4ff", wet:"#bccdea", shade:"#383346", glow:"#e2d7f0", lean:.15, density:.71, side:.8},
     plain: {snow:"grain", rain:"needle", wind:"ribbon", cloud:"silver",
             cold:"#ebeeec", wet:"#c0ccc9", shade:"#313b42", glow:"#d6e0de", lean:.15, density:.44, side:.73, quiet:true}
 }
@@ -135,7 +129,7 @@ function cloud(ctx, shape, color) {
     }
 }
 
-function snow(ctx, shape, color) {
+function snow(ctx, shape) {
     switch (shape) {
     case "flake":
         ctx.save()
@@ -168,9 +162,6 @@ function snow(ctx, shape, color) {
     case "petal":
         ctx.beginPath(); ctx.moveTo(5,21)
         ctx.quadraticCurveTo(8,7,26,8); ctx.quadraticCurveTo(23,24,5,21); ctx.fill()
-        break
-    case "veil":
-        cloud(ctx, "mist", color)
         break
     default:
         dot(ctx,16,16,shape === "lantern" ? 6 : 4)
@@ -234,7 +225,7 @@ function paintMote(ctx, mote) {
     if (mote.category === "cloud")
         cloud(ctx, mote.shape, mote.color)
     else if (mote.category === "snow")
-        snow(ctx, mote.shape, mote.color)
+        snow(ctx, mote.shape)
     else if (mote.category === "rain")
         rain(ctx, mote.shape)
     else

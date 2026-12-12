@@ -1,21 +1,33 @@
 """Add live weather to saved desktops and to the active Plasma shell."""
 import argparse
 from pathlib import Path
+import re
 import runpy
 import shutil
 from tempfile import TemporaryDirectory
 
-from desktop_daylight import configure_weather, VIEWS
+from desktop_daylight import configure_weather, VIEWS, WEATHER_PATTERN
 from lockscene import SHELL
 from runtime import atomic
 from styles import STYLES
 
-OTHER_DESIGNS = {"Windows 11": "win11", "Windows XP": "xp", "macOS": "mac"}
 HERE = Path(__file__).resolve().parent
 
 
 def design_for(name):
-    return STYLES[name].key if name in STYLES else OTHER_DESIGNS.get(name, "plain")
+    return STYLES[name].key if name in STYLES else "plain"
+
+
+def remove_weather(package):
+    views = package / VIEWS
+    desktop = views / "Desktop.qml"
+    if not desktop.is_file() or any(path.is_symlink() for path in (package, package / "contents", views, desktop)):
+        return
+    updated, count = re.subn(WEATHER_PATTERN, "", desktop.read_text())
+    if count:
+        atomic(desktop, updated)
+        (views / "DeskWeather.qml").unlink(missing_ok=True)
+        (views / "WeatherArt.js").unlink(missing_ok=True)
 
 
 def add_weather(package, stock, design):
@@ -54,9 +66,14 @@ def main():
         unknown = set(targets).difference(installed)
         if unknown:
             parser.error("Unknown theme: " + ", ".join(sorted(unknown)))
+        excluded = {name for name in targets if desk["theme_group"](name).casefold() == "joke"}
         for name in targets:
             theme = desk["theme_dir"](name)
-            add_weather(theme / "share" / SHELL, stock, design_for(name))
+            package = theme / "share" / SHELL
+            if name in excluded:
+                remove_weather(package)
+                continue
+            add_weather(package, stock, design_for(name))
             absent = theme / "config" / desk["ABSENT_DATA"]
             if absent.is_file():
                 lines = absent.read_text().splitlines(keepends=True)
@@ -65,8 +82,13 @@ def main():
                     atomic(absent, updated)
         active = desk["current"]()
         if active in targets:
-            add_weather(share / SHELL, stock, design_for(active))
-    print("Weather:", ", ".join(targets))
+            if active in excluded:
+                remove_weather(share / SHELL)
+            else:
+                add_weather(share / SHELL, stock, design_for(active))
+    print("Weather:", ", ".join(name for name in targets if name not in excluded))
+    if excluded:
+        print("Excluded (Joke):", ", ".join(sorted(excluded)))
 
 
 if __name__ == "__main__":
