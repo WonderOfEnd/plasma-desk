@@ -13,6 +13,50 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 
+def weather_state(record):
+    condition = record.get("condition", "").casefold().replace("ё", "е")
+    snow = re.search(r"снег|снеж|метел|поземк|град", condition)
+    rain = re.search(r"дожд|морос|изморос|лив(?:ень|н|ни)", condition)
+    if re.search(r"\bгроз", condition):
+        event = "thunder"
+    elif (snow and rain) or "ледяной дождь" in condition:
+        event = "sleet"
+    elif snow:
+        event = "snow"
+    elif rain:
+        event = "rain"
+    elif re.search(r"туман|дымк", condition):
+        event = "fog"
+    else:
+        event = "none"
+
+    if event == "thunder" or re.search(r"пасмур|сплошн|плотная облачность", condition):
+        clouds = 3
+    elif re.search(r"малооблач|небольшая облачность|переменная облачность", condition):
+        clouds = 1
+    elif event != "none" or "облач" in condition:
+        clouds = 2
+    else:
+        clouds = 0
+
+    strength = 0
+    if event != "none":
+        if event == "thunder" or re.search(r"сильн|интенсив|ливень|метел", condition):
+            strength = 3
+        elif re.search(r"небольш|слаб|морос|дымк", condition):
+            strength = 1
+        else:
+            strength = 2
+
+    direction = (record.get("wind_direction") or "").casefold()
+    west = ("запад" in direction or "з" in direction and len(direction) <= 2)
+    east = ("восток" in direction or "восточ" in direction or "в" in direction and len(direction) <= 2)
+    speed = record.get("wind_speed") or 0
+    gust = record.get("wind_gust") or 0
+    wind = 3 if speed >= 12 or gust >= 16 else 2 if speed >= 8 or gust >= 12 else 1 if speed >= 5 or gust >= 8 else 0
+    return dict(event=event, clouds=clouds, strength=strength, wind=wind, direction=-1 if east and not west else 1)
+
+
 class ForecastPage(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -51,8 +95,13 @@ class ForecastPage(HTMLParser):
             match = re.search(r"^(.+?), погода сейчас:\s*([^.]+)\..*?температура воздуха\s*([+-]?\d+)°", line, re.I)
             if match:
                 feels = re.search(r"ощущается как\s*([+-]?\d+)°", line, re.I)
+                wind = re.search(r"скорость ветра\s*:?\s*(\d+(?:[.,]\d+)?)\s*м\s*/\s*с(?:,\s*([а-яё-]+))?", line, re.I)
+                gust = re.search(r"порывы\s*(?:до\s*)?(\d+(?:[.,]\d+)?)\s*м\s*/\s*с", line, re.I)
                 current = dict(city=match[1], condition=match[2], temp=int(match[3]),
-                               feels=int(feels[1]) if feels else None)
+                               feels=int(feels[1]) if feels else None,
+                               wind_speed=float(wind[1].replace(",", ".")) if wind else None,
+                               wind_direction=wind[2] if wind else None,
+                               wind_gust=float(gust[1].replace(",", ".")) if gust else None)
             forecast = re.match(r"^([^,:]+), (\d+ [а-яё]+):\s*утром", line, re.I)
             if forecast:
                 daytime = re.search(r"дн[её]м\s+([+-]?\d+)°", line)
@@ -81,7 +130,10 @@ def get_weather():
         except (OSError, ValueError):
             record = {}
         now = time.time()
-        if not 0 <= now - record.get("checked", 0) < (300 if record.get("error") else 1800):
+        if not isinstance(record, dict):
+            record = {}
+        expired = not 0 <= now - record.get("checked", 0) < (300 if record.get("error") else 1800)
+        if expired or ("wind_speed" not in record and not record.get("error")):
             try:
                 with urlopen(Request(url, headers={"Accept-Language": "ru"}), timeout=12) as response:
                     page = ForecastPage()
@@ -94,7 +146,7 @@ def get_weather():
             with tempfile.NamedTemporaryFile(mode="w", dir=cache, delete=False) as stream:
                 json.dump(record, stream, ensure_ascii=False)
             os.replace(stream.name, path)
-        return record
+        return dict(record, weather=weather_state(record))
 
 
 if __name__ == "__main__":

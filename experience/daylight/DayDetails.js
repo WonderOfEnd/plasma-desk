@@ -58,7 +58,7 @@ function elements(design, phase) {
     case "forest":
         if (phase !== 1)
             mist(.12)
-        add(i => i % 7 === 0 ? "spark" : "snow", dark ? 19 : 29, .022, .017, 8, .57)
+        add("spark", dark ? 8 : 4, .005, -.008, 5, .31, {top: .11, range: .61, pulse: .12})
         break
     case "tide":
         add("ring", 10, .003, 0, 38, .36, {top: .57, range: .42, pulse: .095, aspect: .33})
@@ -74,7 +74,6 @@ function elements(design, phase) {
             {top: .11, range: .35, pulse: .035})
         break
     case "night":
-        add("rain", phase === 1 ? 14 : 32, -.047, .29, 21, .37, {drift: 0})
         if (phase >= 2)
             add("headlights", 2, .059, -.004, 25, .48, {top: .82, range: .08, color: "#e5ba85", pulse: .035})
         break
@@ -87,7 +86,7 @@ function elements(design, phase) {
         break
     case "yuno":
         mist(.10)
-        add("drop", 17, -.001, .073, 21, .42, {drift: .004, pulse: .11})
+        add("spark", 7, .012, -.006, 5, .26, {top: .22, range: .46, pulse: .09})
         break
     case "drow":
         add("ice", dark ? 22 : 15, .076, -.023, 19, .45,
