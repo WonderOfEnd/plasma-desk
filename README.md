@@ -7,8 +7,8 @@ click: panels and their widgets, desktop widgets, wallpapers (pictures, videos, 
 plugin) on every monitor, color scheme, Plasma style, icons, cursor, fonts, window
 decorations, Kvantum theme, Alt+Tab switcher, lock screen and more.
 
-Build a "Windows 11" desktop, an anime desktop with a video wallpaper and a minimal work
-desktop, save each one, and flip between them from a panel widget.
+The theme list starts empty. Set up your own Plasma desktop, save it under a name,
+and switch between your saved desktops from the panel widget.
 
 ## Why not Konsave or a global theme?
 
@@ -44,7 +44,7 @@ and KWin, so the switch takes effect at once without logging out. It also:
 | Colors, accent, fonts, icons, widget style | parts of `kdeglobals` |
 | Window decoration, KWin effects, Alt+Tab look | parts of `kwinrc`, `breezerc`, `auroraerc`, Aurorae theme rc, `klassyrc`, `lightlyrc`, `darklyrc` |
 | Kvantum theme selection | `Kvantum/kvantum.kvconfig` |
-| Cursor style | part of `kcminputrc`, with one size shared across themes |
+| Cursor theme and size | part of `kcminputrc` |
 | Lock screen wallpaper and look | `[Greeter*]` of `kscreenlockerrc`, user copy of the desktop shell (custom lock screen QML) |
 | Keyboard layout labels in the tray | `DisplayNames` in `kxkbrc` |
 | Default file manager | `inode/directory` in `mimeapps.list` |
@@ -82,6 +82,7 @@ This puts `desk` into `~/.local/bin`, installs the **Desktop Themes** panel widg
 ```
 desk                  picker window
 desk list             list themes (* marks the applied one)
+desk groups           organize saved themes into categories
 desk save NAME        save the current desktop as a theme (or overwrite it)
 desk apply NAME       switch to a theme
 desk rm NAME          delete a theme
@@ -90,20 +91,11 @@ desk clean            reset to the stock Plasma layout to build a new theme
 desk restore          go back to the state before the last switch
 desk json             themes as JSON (used by the panel widget)
 desk preview [NAME…]  regenerate preview images
-desk wallpapers       open the installed Workshop gallery
 desk swap             move the theme's main desktop to the other monitor
 desk screens one [OUTPUT]   leave only one monitor on (the theme's main one by default)
 desk watch            keep the main desktop in place while monitors come and go
 desk screens all      turn the other monitors back on, as they were
 ```
-
-### Workshop wallpapers
-
-Open the installed gallery from the applications menu, the theme picker or `desk wallpapers`. It lists wallpapers that Steam downloaded after you subscribed. Select a display and click **Смотреть на мониторе** to preview. Click **Вернуть обои** or close the gallery to end the preview.
-
-In **Universal**, **Поставить** and **Поставить файл…** save your selection in the theme. Plasma displays images and videos. An optional renderer previews Workshop scenes in a separate window. Installing these scenes uses the gallery's Plasma-compatible conversion.
-
-Desk creates a cursor style when you save or apply a theme. Each style uses Breeze cursor dimensions and hotspots. Set your preferred size in KDE System Settings.
 
 ### Several monitors
 
@@ -141,6 +133,7 @@ Add **Desktop Themes** to a panel. Clicking it shows a card for each theme. A ca
 preview made from the theme's wallpaper (a video frame for video wallpapers) and the theme's
 icon. Click a card to switch. The widget also shows when the applied theme has unsaved
 changes and lets you save them. The ⚙ button opens the full picker (new, rename, delete).
+Use the category button or `desk groups` to organize saved themes.
 With two monitors on, the header has buttons to swap screens and to leave only the main
 monitor; with one turned off, a "Turn on all monitors" button.
 
@@ -190,23 +183,3 @@ Applying a theme:
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
-
-## Widgets and theme categories
-
-The theme picker lets you create categories and move saved themes between them. Run `desk groups` to edit them. Bottom-panel pinned apps are shared across snapshots and saved automatically by the panel watcher (requires system Python with PySide6 QtCore and QtDBus).
-
-Two optional Plasma widgets are included. **Desk Timepieces** offers illustrated themes for a dial, digital time or date and weekday. Choose the theme and display in the widget settings. **Yandex Weather** shows current conditions and day/night forecasts from the public Russian city page. It shares a 30-minute cache across monitors, marks stale data, and links to the original forecast. The default city is Yekaterinburg. To choose another, put the city slug from its Yandex Weather URL into `$XDG_CONFIG_HOME/desk-weather-city` (normally `~/.config/desk-weather-city`). The public page format can change.
-
-After updating Desk with `./install.sh`, run `python3 experience/install_weather.py` to add weather to saved desktops outside the Joke group. Restart Plasma to load the layer in the current session. Each supported theme uses its own snow, rain, wind and cloud artwork below the widgets on both monitors. Thunderstorms add a brief localized glow. Universal uses a still weather layer. The layer shares the weather widget's current observation and fades out if it is more than three hours old.
-
-The reference layouts for 1920×1080 are in `profiles/desktop.py`. It writes a separate copy of an existing layout. The illustrated profiles expect the original desktop widget set (including PlainTop and PlainSpectrum). Installing desk alone leaves your layout under your control.
-
-Run `python3 profiles/install_fantasy.py WALLPAPERS` to create the **Frieren** and **Dark Fantasy** profiles from an existing **Miku Monitoring** snapshot. Supply `frieren/frieren-workshop.mp4` and `frieren/companion-frieren-pass.png` under `WALLPAPERS`, along with `dark-fantasy/dark-fantasy-workshop.mp4` and `dark-fantasy/companion-dark-fantasy-arch.png`. The primary desktop uses the Smart Video Wallpaper Reborn plugin and the companion image also serves as the lock-screen background. If you already have the profiles, `python3 experience/install.py --theme Frieren --theme 'Dark Fantasy'` refreshes their appearance.
-
-![Eight illustrated clock designs](docs/timepieces.png)
-
-Session controls follow the desktop design and use KDE’s confirmation dialog for shutdown and restart. Charts marked Desk highlight sustained load after eight seconds: memory at 85/95% and CPU/GPU at 90/98%. The indicator clears after five seconds below the release threshold, four percentage points below the trigger. The GPU variant uses the installed PlainTop package and retains its settings and sensor details.
-
-After confirming shutdown or restart in KDE, the active Main theme plays a closing scene for about a second and a half across active screens. On Wayland, a separate layer holds the black frame for up to eight seconds while KDE ends the session. The pointer is hidden during both phases.
-
-![Session controls](docs/session-controls.png)

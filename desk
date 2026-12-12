@@ -7,8 +7,8 @@ application settings are not part of a theme and never change on a switch. The o
 a theme remembers which monitor holds its main desktop (desk swap).
 
     desk                  picker window (kdialog)
-    desk groups           move a theme to an existing or new category
     desk list             list themes
+    desk groups           organize saved themes into categories
     desk save NAME        save the current desktop as a theme (or overwrite it)
     desk apply NAME       switch to a theme
     desk rm NAME          delete a theme
@@ -17,7 +17,6 @@ a theme remembers which monitor holds its main desktop (desk swap).
     desk restore          go back to the state before the last switch
     desk json             themes as JSON (used by the panel switcher)
     desk preview [NAME…]  regenerate preview images
-    desk wallpapers       open the installed Workshop gallery
     desk swap             move the main desktop to the other monitor (saved into the theme)
     desk screens one [OUTPUT]  leave only one monitor on (default: the theme's main one)
     desk screens all      turn the other monitors back on, as they were
@@ -41,7 +40,6 @@ import hashlib
 import json
 import os
 import re
-import select
 import shutil
 import subprocess
 import sys
@@ -88,7 +86,7 @@ ABSENT_DATA = ".absent-data"
 ABSENT = ".absent"
 
 # Theme decoration files in the theme directory (for the switcher); snapshots keep them.
-KEEP_FILES = ["icon.svg", "preview.jpg", "furina-spaces.json", "desk-group.txt", "desk-experience", "desk-no-motion"]
+KEEP_FILES = ["icon.svg", "preview.jpg", "desk-group.txt"]
 
 # Connector name (DP-3, HDMI-A-1…) of the monitor with the theme's main desktop.
 MAIN_OUTPUT = "main-output"
@@ -96,7 +94,6 @@ MAIN_OUTPUT = "main-output"
 PLACED = ROOT / ".placed"
 LOCK = ROOT / ".lock"
 PLASMA_RC = "plasma-org.kde.plasma.desktop-appletsrc"
-TRAY_DEFAULTS = ROOT / ".tray-defaults.json"
 # Monitor layout saved by "desk screens one", restored by "desk screens all".
 SCREENS = ROOT / ".screens.json"
 
@@ -118,7 +115,7 @@ PARTIAL = {
         ("group", "TabBox"), ("group", "TabBoxAlternative"),     # Alt+Tab switcher look
     ],
     "kscreenlockerrc": [("prefix", "Greeter")],
-    "kcminputrc": [("keys", "Mouse", ["cursorTheme"])],
+    "kcminputrc": [("keys", "Mouse", ["cursorTheme", "cursorSize"])],
     "kxkbrc": [("keys", "Layout", ["DisplayNames"])],           # keyboard layout labels in the tray
     "mimeapps.list": [("keys", "Default Applications", ["inode/directory"])],  # file manager
     "krunnerrc": [("keys", "General", ["FreeFloating"])],      # KRunner at the top or centered
@@ -159,7 +156,6 @@ RU = {
     "Category for “{}”. Enter a new name to create one.": "Категория для «{}». Можно ввести новое название.",
     "Theme categories…": "Категории тем…",
     "Desktop Themes": "Темы рабочего стола",
-    "Workshop wallpapers…": "Обои Workshop…",
     "Invalid theme name: “{}”": "Недопустимое имя темы: «{}»",
     "widget {}": "виджет {}",
     "wallpaper plugin {}": "плагин обоев {}",
@@ -309,82 +305,7 @@ def merge(current, saved, rules):
     return dump_ini(out)
 
 
-CURSOR_SIZE = [("keys", "Mouse", ["cursorSize"])]
-
-
-def keep_cursor_size(path, value):
-    before = path.read_text() if path.is_file() else ""
-    if extract(before, CURSOR_SIZE) != value:
-        path.write_text(merge(before, value, CURSOR_SIZE))
-
-
-def prepare_cursor(theme, name):
-    """Use a per-theme cursor without saving any pointer size."""
-    import runpy
-
-    module = next((p for p in (Path(__file__).with_name("cursors.py"), SHARE / "plasma-desk/cursors.py")
-                   if p.is_file()), None)
-    if module is None:
-        return None
-    style = runpy.run_path(str(module))["ensure"](name, HOME / ".icons", data_dirs())
-    if style:
-        path = theme / "config/kcminputrc.part"
-        saved = "[Mouse]\ncursorTheme=" + style + "\n"
-        if not path.is_file() or path.read_text() != saved:
-            path.write_text(saved)
-    return style
-
-
 LANG = language()
-
-
-_panel_module = None
-
-
-def panel_pins():
-    """Load the shared helper explicitly (desk runs Python in isolated mode)."""
-    global _panel_module
-    if _panel_module is None:
-        import importlib.util
-        path = SHARE / "desk-panel-sync" / "pins.py"
-        spec = importlib.util.spec_from_file_location("desk_panel_pins", path)
-        _panel_module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(_panel_module)
-    return _panel_module
-
-
-def tray_defaults(text):
-    """Apply the shared tray preferences to every panel, preserving theme layout and style."""
-    if not TRAY_DEFAULTS.is_file():
-        return text
-    defaults = json.loads(TRAY_DEFAULTS.read_text())
-    groups = parse_ini(text)
-    trays = [name for name, lines in groups
-             if "plugin=org.kde.plasma.systemtray" in lines
-             or "plugin=org.kde.plasma.private.systemtray" in lines]
-    if not trays:
-        return text
-    targets = {name + "][General" for name in trays}
-    out = []
-    for name, lines in groups:
-        if name in targets:
-            lines = [line for line in lines if line.strip() and key_of(line) not in defaults]
-            lines += [key + "=" + value for key, value in defaults.items()]
-            targets.remove(name)
-        out.append((name, lines))
-    for name in sorted(targets):
-        out.append((name, [key + "=" + value for key, value in defaults.items()]))
-    return dump_ini(out)
-
-
-def set_tray_defaults():
-    """Update shared panel preferences while Plasma is stopped."""
-    rc = CONFIG / PLASMA_RC
-    if rc.is_file():
-        text = rc.read_text()
-        updated = panel_pins().defaults(tray_defaults(text), ROOT)
-        if updated != text:
-            rc.write_text(updated)
 
 
 # ── Themes ─────────────────────────────────────────────────────────────────────
@@ -425,7 +346,7 @@ def snapshot(dest, with_assets=True):
     # Themes are stored with their main desktop on screen 0, wherever it is on the live desktop.
     rc = tmp / "config" / PLASMA_RC
     if rc.is_file():
-        rc.write_text(panel_pins().defaults(tray_defaults(move_screens(rc.read_text(), placed(), list(range(len(placed()))))), ROOT))
+        rc.write_text(move_screens(rc.read_text(), placed(), list(range(len(placed())))))
     (tmp / "config" / ABSENT).write_text("".join(r + "\n" for r in absent))
     for rel in WHOLE_DIRS:
         if (CONFIG / rel).is_dir():
@@ -529,18 +450,14 @@ def write_back(src_dir):
         if src.is_file():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-    set_tray_defaults()
     if (cfg / ABSENT).is_file():
         for rel in (cfg / ABSENT).read_text().split():
             if rel in WHOLE and (CONFIG / rel).is_file():
                 (CONFIG / rel).unlink()
     for rel in WHOLE_DIRS:
         if (cfg / rel).is_dir():
-            defaults = CONFIG / rel / "kcminputrc"
-            cursor_size = extract(defaults.read_text(), CURSOR_SIZE) if defaults.is_file() else ""
             shutil.rmtree(CONFIG / rel, ignore_errors=True)
             shutil.copytree(cfg / rel, CONFIG / rel)
-            keep_cursor_size(defaults, cursor_size)
     gone = (cfg / ABSENT_DATA).read_text().split() if (cfg / ABSENT_DATA).is_file() else []
     for rel in DATA_DIRS:
         src = src_dir / "share" / rel
@@ -554,10 +471,7 @@ def write_back(src_dir):
             continue
         dst = CONFIG / rel
         cur = dst.read_text(errors="replace") if dst.is_file() else ""
-        saved = part.read_text()
-        if rel == "kcminputrc":
-            saved = extract(saved, rules)  # Older snapshots also contain cursorSize.
-        dst.write_text(merge(cur, saved, rules))
+        dst.write_text(merge(cur, part.read_text(), rules))
     for f in cfg.glob("*rc"):
         if f.name not in WHOLE:
             shutil.copy2(f, CONFIG / f.name)
@@ -623,9 +537,7 @@ def shell_under_systemd():
     return run("systemctl", "--user", "--quiet", "is-active", "plasma-plasmashell.service").returncode == 0
 
 
-def stop_shell(preserve_pins=True):
-    if preserve_pins:
-        panel_pins().capture(ROOT)
+def stop_shell():
     if shell_under_systemd():
         # A successful stop already waits for this unit to exit.
         if run("systemctl", "--user", "stop", "plasma-plasmashell.service").returncode == 0:
@@ -774,24 +686,15 @@ def changeicons():
     return None
 
 
-def notify_cursor():
-    path = CONFIG / "kcminputrc"
-    before = extract(path.read_text(), CURSOR_SIZE) if path.is_file() else ""
-    theme = read_key("kcminputrc", "Mouse", "cursorTheme") or "breeze_cursors"
-    size = read_key("kcminputrc", "Mouse", "cursorSize")
-    args = ["--size", size] if size.isdigit() else []
-    run("plasma-apply-cursortheme", *args, theme)
-    keep_cursor_size(path, before)
-    run("gdbus", "emit", "--session", "--object-path", "/kcminputrc",
-        "--signal", "org.kde.kconfig.notify.ConfigChanged", "{'Mouse': [b'cursorTheme']}")
-
-
 def notify_apps():
     """Tell running applications and KWin that the look has changed."""
     scheme = read_key("kdeglobals", "General", "ColorScheme")
     if scheme:
         run("plasma-apply-colorscheme", scheme)
-    notify_cursor()
+    cursor = read_key("kcminputrc", "Mouse", "cursorTheme") or "breeze_cursors"
+    size = read_key("kcminputrc", "Mouse", "cursorSize")
+    args = ["--size", size] if size.isdigit() else []
+    run("plasma-apply-cursortheme", *args, cursor)
     icons = read_key("kdeglobals", "Icons", "Theme") or "breeze"
     tool = changeicons()
     if tool:
@@ -806,6 +709,7 @@ def notify_apps():
                           "b'smallestReadableFont', b'toolBarFont', b'ColorScheme'], "
                           "'Icons': [b'Theme'], 'KDE': [b'widgetStyle', b'LookAndFeelPackage'], "
                           "'WM': [b'activeFont']}"),
+                         ("/kcminputrc", "{'Mouse': [b'cursorTheme', b'cursorSize']}"),
                          # KWin re-reads layout labels only on this signal,
                          # org.kde.keyboard.reloadConfig does not update them.
                          ("/kxkbrc", "{'Layout': [b'DisplayNames']}")]:
@@ -815,82 +719,20 @@ def notify_apps():
     run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
 
 
-def transition_style(directory):
-    marker = directory / "desk-experience"
-    return marker.read_text().strip() if marker.is_file() else "plain"
-
-
-def start_transition(src_dir):
-    helper = SHARE / "plasma-desk/experience/transition/bridge.py"
-    if not os.environ.get("WAYLAND_DISPLAY") or not helper.is_file():
-        return None
-    active = ROOT / current()
-    if (src_dir / "desk-no-motion").exists() or (active / "desk-no-motion").exists():
-        return None
-    outgoing, incoming = transition_style(ROOT / current()), transition_style(src_dir)
-    if outgoing == incoming == "plain":
-        return None
-    env = dict(os.environ, QT_QPA_PLATFORM="wayland", QT_WAYLAND_SHELL_INTEGRATION="layer-shell")
-    args = [sys.executable, "-I", str(helper), outgoing, incoming]
-    ready_probe = src_dir / "share" / DATA_DIRS[0] / "contents/views/DeskWallpaperReady.qml"
-    if incoming != "plain" and ready_probe.is_file():
-        args.append("--wait-wallpaper")
-    try:
-        process = subprocess.Popen(
-            args,
-            env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        )
-    except OSError:
-        return None
-    readable, _, _ = select.select([process.stdout], [], [], 2)
-    if readable and os.read(process.stdout.fileno(), 64) == b"ready\n":
-        return process
-    process.kill()
-    process.wait()
-    process.stdin.close()
-    process.stdout.close()
-    return None
-
-
-def end_transition(process):
-    if process is None:
-        return
-    process.stdin.close()  # EOF tells the helper to reveal the new desktop.
-    process.stdout.close()
-    try:
-        process.wait(timeout=5.5)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait()
-
-
 def install(src_dir, name=None):
-    # plasmashell rewrites its config files on exit, so they are written while it is stopped.
+    # Plasma rewrites its config on exit. Wait until it has stopped before writing it.
     with locked():
-        if name and src_dir.parent == ROOT:
-            prepare_cursor(src_dir, name)
-        runtime = SHARE / "plasma-desk/experience/runtime.py"
-        experience = runtime.is_file() and ((src_dir / "desk-experience").is_file() or
-                                             (ROOT / ".experience/active").is_file())
-        transition = start_transition(src_dir)
+        stop_shell()
         try:
-            stop_shell()
-            try:
-                write_back(src_dir)
-                if experience:
-                    subprocess.run([sys.executable, "-I", str(runtime), str(src_dir)], check=True)
-                PLACED.unlink(missing_ok=True)      # the theme's files are in theme order
-                f = src_dir / MAIN_OUTPUT
-                place_layout(f.read_text().strip() if f.is_file() else "")
-            finally:
-                start_shell()
-            notify_apps()
-            if experience:
-                subprocess.run([sys.executable, "-I", str(runtime), "--refresh-effects"], check=True)
-            if name is not None:
-                CURRENT.write_text(name)
+            write_back(src_dir)
+            PLACED.unlink(missing_ok=True)
+            main = src_dir / MAIN_OUTPUT
+            place_layout(main.read_text().strip() if main.is_file() else "")
         finally:
-            end_transition(transition)
+            start_shell()
+        notify_apps()
+        if name is not None:
+            CURRENT.write_text(name)
 
 
 def backup():
@@ -898,9 +740,6 @@ def backup():
     dest = BACKUPS / time.strftime("%Y-%m-%d_%H-%M-%S")
     snapshot(dest)
     (dest / "from").write_text(current())
-    active = ROOT / ".experience/active"
-    if active.is_file():
-        shutil.copy2(active, dest / "desk-experience")
     for old in sorted(p for p in BACKUPS.iterdir() if p.is_dir())[:-KEEP_BACKUPS]:
         shutil.rmtree(old, ignore_errors=True)
     gc_assets()
@@ -925,8 +764,7 @@ def unordered(line):
 def ini_key(path):
     """Contents of an ini regardless of group and line order: merging parts changes it."""
     text = path.read_text(errors="replace")
-    ignored = (*VOLATILE, "cursorSize") if path.name in ("kcminputrc", "kcminputrc.part") else VOLATILE
-    groups = ((n, tuple(sorted(unordered(l) for l in ls if l.strip() and key_of(l) not in ignored)))
+    groups = ((n, tuple(sorted(unordered(l) for l in ls if l.strip() and key_of(l) not in VOLATILE)))
               for n, ls in parse_ini(text))
     # An empty group (Plasma adds them for widgets with nothing configured) changes nothing, and
     # [ScreenMapping] is Plasma's own note of which screen a desktop icon was last seen on.
@@ -1006,6 +844,7 @@ def theme_group(n):
     path = theme_dir(n) / "desk-group.txt"
     return (path.read_text().strip() if path.is_file() else "") or "Main"
 
+
 def edit_group():
     names = sorted(themes(), key=lambda n: (theme_group(n), n))
     items = [value for n in names for value in (n, theme_group(n) + "  ·  " + n)]
@@ -1021,6 +860,7 @@ def edit_group():
         tmp.write_text(group.strip() + "\n")
         tmp.replace(path)
 
+
 def cmd_json():
     cur = current()
     out = []
@@ -1035,8 +875,7 @@ def cmd_json():
     on = enabled_outputs(outs)
     screens = {"on": len(on), "off": sum(1 for o in outs if o.get("connected") and not o.get("enabled")),
                "main": on[placed()[0]]["name"] if placed()[0] < len(on) else main_output(on)}
-    gallery = (SHARE / "plasma-desk/workshop/launch").is_file()
-    print(json.dumps({"current": cur, "lang": LANG, "screens": screens, "themes": out, "workshop": gallery}, ensure_ascii=False))
+    print(json.dumps({"current": cur, "lang": LANG, "screens": screens, "themes": out}, ensure_ascii=False))
 
 
 # ── Commands ───────────────────────────────────────────────────────────────────
@@ -1064,12 +903,7 @@ def cmd_save(name):
     d = theme_dir(name)
     ROOT.mkdir(parents=True, exist_ok=True)
     with locked():
-        panel_pins().capture(ROOT)
         snapshot(d)
-        style = prepare_cursor(d, name)
-        if style and style != read_key("kcminputrc", "Mouse", "cursorTheme"):
-            run("kwriteconfig6", "--file", "kcminputrc", "--group", "Mouse", "--key", "cursorTheme", style)
-            notify_cursor()
         CURRENT.write_text(name)
     gc_assets()
     print(tr("Theme “{}” saved: {}", name, d))
@@ -1110,18 +944,11 @@ def cmd_mv(old, new):
 
 
 def cmd_clean():
-    with locked():
-        panel_pins().capture(ROOT)
-        b = backup()
-        laf = read_key("kdeglobals", "KDE", "LookAndFeelPackage") or "org.kde.breezedark.desktop"
-        r = run("plasma-apply-lookandfeel", "--apply", laf, "--resetLayout")
-        if r.returncode != 0:
-            die(r.stderr.strip() or tr("plasma-apply-lookandfeel failed"))
-        stop_shell(preserve_pins=False)
-        try:
-            set_tray_defaults()
-        finally:
-            start_shell()
+    b = backup()
+    laf = read_key("kdeglobals", "KDE", "LookAndFeelPackage") or "org.kde.breezedark.desktop"
+    r = run("plasma-apply-lookandfeel", "--apply", laf, "--resetLayout")
+    if r.returncode != 0:
+        die(r.stderr.strip() or tr("plasma-apply-lookandfeel failed"))
     CURRENT.write_text("")
     print(tr("Layout reset to stock ({}). Previous state: {}\nBuild a new desktop and save it: desk save NAME", laf, b))
 
@@ -1239,21 +1066,12 @@ def kd(*args):
     return r.returncode, r.stdout.strip()
 
 
-def wallpapers():
-    gallery = SHARE / "plasma-desk/workshop/launch"
-    if gallery.is_file():
-        return subprocess.run([str(gallery)], check=False).returncode
-    return kd("--msgbox", "Workshop Wallpaper Bridge\nhttps://github.com/ojhendershot/workshop-wallpaper-bridge")[0]
-
-
 def gui():
     cur = current()
     items = []
     for n in sorted(themes(), key=lambda n: (theme_group(n), n)):
         items += [f"apply:{n}", ("● " if n == cur else "    ") + theme_group(n) + "  ·  " + n]
     items += ["groups", tr("Theme categories…")]
-    if (SHARE / "plasma-desk/workshop/launch").is_file():
-        items += ["wallpapers", tr("Workshop wallpapers…")]
     items += ["save", "💾 " + tr("Save the current desktop as a new theme…")]
     if cur:
         items += ["update", "💾 " + tr("Overwrite theme “{}” with the current state", cur)]
@@ -1273,8 +1091,6 @@ def gui():
     try:
         if choice == "groups":
             return edit_group()
-        if choice == "wallpapers":
-            return wallpapers()
         if choice.startswith("apply:"):
             name = choice[6:]
             if name == cur:
@@ -1363,8 +1179,6 @@ def main(argv):
         cmd_rm(one())
     elif cmd == "groups":
         edit_group()
-    elif cmd == "wallpapers":
-        return wallpapers()
     elif cmd == "json":
         cmd_json()
     elif cmd == "preview":
